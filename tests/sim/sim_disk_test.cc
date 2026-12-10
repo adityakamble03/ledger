@@ -26,7 +26,7 @@ std::vector<std::byte> contents(const SimDisk& disk, std::string_view name) {
 }
 
 std::set<std::string> names(const SimDisk& disk) {
-  const std::vector<std::string> list = disk.list();
+  const std::vector<std::string> list = disk.list().value;
   return {list.begin(), list.end()};
 }
 
@@ -207,7 +207,7 @@ TEST(SimDiskTest, DieAfterFailsEverythingUntilACrash) {
   std::vector<std::byte> out(8);
   EXPECT_EQ(f->read(0, out).status, IoStatus::kIoError);
   EXPECT_EQ(disk.open("g", OpenMode::kOpenOrCreate).status, IoStatus::kIoError);
-  EXPECT_TRUE(disk.list().empty());
+  EXPECT_EQ(disk.list().status, IoStatus::kIoError);  // never "empty": that would look like a fresh disk
   EXPECT_EQ(disk.mutating_ops(), 2u);
   f.reset();
 

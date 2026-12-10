@@ -5,7 +5,10 @@
 #   ledger_common  <-  ledger_env      Clock/Random/Disk/Network interfaces, plus the
 #                                      production implementations (src/env/system_*)
 #   core + env     <-  ledger_storage  WAL, snapshots, recovery; talks to Disk only
-#   ledger_env     <-  ledger_sim      deterministic simulated implementations
+#   storage        <-  ledger_server   request handling, group commit; talks to Network
+#   ledger_env     <-  ledger_sim_env  simulated Clock/Disk/Network (SimClock, SimDisk, SimNetwork)
+#   everything     <-  ledger_simulator  clients, invariant checker, simulation driver
+#                                        (production code never depends on it)
 
 add_library(ledger_common INTERFACE)
 target_include_directories(ledger_common INTERFACE ${CMAKE_CURRENT_SOURCE_DIR})
@@ -19,6 +22,7 @@ target_link_libraries(ledger_core PUBLIC ledger_common PRIVATE ledger_warnings)
 add_library(ledger_env STATIC
   env/random.cc
   env/system_clock.cc
+  env/system_disk.cc
   env/system_random.cc)
 target_link_libraries(ledger_env PUBLIC ledger_common PRIVATE ledger_warnings)
 
@@ -29,6 +33,24 @@ add_library(ledger_storage STATIC
   storage/durable_ledger.cc)
 target_link_libraries(ledger_storage PUBLIC ledger_core ledger_env PRIVATE ledger_warnings)
 
-add_library(ledger_sim STATIC
-  sim/sim_disk.cc)
-target_link_libraries(ledger_sim PUBLIC ledger_env PRIVATE ledger_warnings)
+add_library(ledger_server STATIC
+  server/protocol.cc
+  server/server.cc)
+target_link_libraries(ledger_server PUBLIC ledger_storage PRIVATE ledger_warnings)
+
+add_library(ledger_sim_env STATIC
+  sim/sim_disk.cc
+  sim/sim_network.cc)
+target_link_libraries(ledger_sim_env PUBLIC ledger_env PRIVATE ledger_warnings)
+
+add_library(ledger_simulator STATIC
+  simulator/checker.cc
+  simulator/client.cc
+  simulator/simulator.cc
+  simulator/swarm.cc
+  simulator/trace.cc)
+target_link_libraries(ledger_simulator PUBLIC ledger_server ledger_sim_env PRIVATE ledger_warnings)
+
+# ledger_sim --seed=N replays one simulation exactly (DESIGN.md §8).
+add_executable(ledger_sim simulator/ledger_sim.cc)
+target_link_libraries(ledger_sim PRIVATE ledger_simulator ledger_warnings)

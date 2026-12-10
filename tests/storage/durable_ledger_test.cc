@@ -41,7 +41,7 @@ void populate(DurableLedger& db) {
 }
 
 std::set<std::string> names(const SimDisk& disk) {
-  const std::vector<std::string> list = disk.list();
+  const std::vector<std::string> list = disk.names();
   return {list.begin(), list.end()};
 }
 

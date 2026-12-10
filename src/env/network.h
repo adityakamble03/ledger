@@ -7,10 +7,10 @@
 
 namespace ledger {
 
-// Interface only for now. Implementations arrive with their first user, the
-// ledger server (DESIGN.md §8, Week 3):
-//   production: SystemNetwork   (src/env/system_network.*)
+// Implementations:
 //   simulation: sim::SimNetwork (src/sim/sim_network.*), which injects every fault below
+//   production: SystemNetwork   (src/env/system_network.*), planned with the
+//               gateway, its first production client (DESIGN.md §7.2)
 
 using NodeId = std::uint32_t;
 

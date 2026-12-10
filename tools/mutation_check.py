@@ -3,15 +3,21 @@
 
 Each mutant is a small source edit that reproduces a bug real ledgers and
 storage engines have shipped. For each one, the script applies the edit,
-rebuilds, runs the test binary, and records which tests failed. Then it
-restores the source. A mutant that SURVIVES is a hole in the test suite.
+rebuilds, and runs two independent detectors, then restores the source:
 
-This is a pass/fail check, not the time-to-find measurement planned for
-Week 4 (DESIGN.md section 8.1).
+  tests      the GoogleTest suite, minus the end-to-end simulation tests;
+  simulator  ledger_sim over seeds 1..N, stopping at the first failing seed.
 
-Usage (from the repository root, after `cmake --preset dev`):
-    python tools/mutation_check.py              # all mutants
-    python tools/mutation_check.py S1 S3        # selected mutants
+A mutant that neither detector catches SURVIVES: a hole in the testing.
+
+This is a pass/fail check. The simulator column shows the first failing
+seed, which is not yet the planned time-to-find measurement
+(DESIGN.md section 8.1): no baselines, a single seed order, no timing.
+
+Usage (from the repository root, after configuring the preset):
+    python tools/mutation_check.py                          # all mutants, dev build, 200 seeds
+    python tools/mutation_check.py --preset=release S1 W1   # selected mutants
+    python tools/mutation_check.py --sim-seeds=500
 Exit status: 0 if every mutant was caught, 1 otherwise.
 """
 
@@ -22,7 +28,8 @@ import sys
 from dataclasses import dataclass
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-BUILD_DIR = ROOT / "build" / "dev"
+BUILD_DIR = ROOT / "build" / "dev"  # set from --preset in main()
+SIM_SEEDS = 200                     # set from --sim-seeds in main()
 TEST_TIMEOUT_S = 900
 
 
@@ -35,7 +42,7 @@ class Mutant:
 
 
 MUTANTS = [
-    # ---- ledger core (Week 1)
+    # ---- ledger core
     Mutant("L1", "no insufficient-funds check (and its backstop assert removed)", "src/core/ledger.cc", [
         ("if (!debit.allow_negative && debit.balance() < req.amount) {", "if (false) {"),
         ("  LEDGER_ASSERT(debit.allow_negative || debit.balance() >= 0);\n", ""),
@@ -57,7 +64,7 @@ MUTANTS = [
     Mutant("L6", "replayed result not flagged as replayed", "src/core/ledger.cc", [
         ("replay.replayed = true;", "replay.replayed = false;"),
     ]),
-    # ---- storage (Week 2)
+    # ---- storage
     Mutant("S1", "commit acknowledges without fsync", "src/storage/durable_ledger.cc", [
         ("  if (active_->sync() != IoStatus::kOk) return fail();\n", ""),
     ]),
@@ -85,15 +92,23 @@ MUTANTS = [
         ("if (later && later->record.lsn > expect && later->record.durable_lsn >= expect) {",
          "if (later && false) {"),
     ]),
+    # ---- server
+    Mutant("W1", "server replies before the group commit (planted bug B1)", "src/server/server.cc", [
+        ("  if (wait_lsn <= store_->durable_lsn()) {", "  if (true) {"),
+    ]),
+    Mutant("W2", "a successful command's reply waits only for the records before its own", "src/server/server.cc", [
+        ("  const storage::Lsn wait_lsn = store_->last_lsn();",
+         "  const storage::Lsn wait_lsn = store_->last_lsn() - (reply.status == Status::kOk ? 1 : 0);"),
+    ]),
 ]
 
 
-def test_binary() -> pathlib.Path:
-    for name in ("ledger_tests.exe", "ledger_tests"):
-        path = BUILD_DIR / "tests" / name
+def binary(subdir: str, name: str) -> pathlib.Path:
+    for candidate in (name + ".exe", name):
+        path = BUILD_DIR / subdir / candidate
         if path.exists():
             return path
-    sys.exit(f"test binary not found under {BUILD_DIR}; run `cmake --preset dev` and build first")
+    sys.exit(f"{name} not found under {BUILD_DIR}; configure the preset and build first")
 
 
 def build() -> tuple[bool, str]:
@@ -101,13 +116,35 @@ def build() -> tuple[bool, str]:
     return r.returncode == 0, r.stdout + r.stderr
 
 
-def run_tests() -> tuple[int, str]:
+def run_tests() -> str:
+    """Failed test names, or a description of a crash; empty if all passed."""
     try:
-        r = subprocess.run([str(test_binary()), "--gtest_brief=1"], capture_output=True, text=True,
-                           timeout=TEST_TIMEOUT_S)
-        return r.returncode, r.stdout + r.stderr
+        r = subprocess.run([str(binary("tests", "ledger_tests")), "--gtest_brief=1",
+                            "--gtest_filter=-SimulatorTest.*"],
+                           capture_output=True, text=True, timeout=TEST_TIMEOUT_S)
     except subprocess.TimeoutExpired:
-        return -1, "timed out"
+        return "timed out"
+    failed = sorted(set(re.findall(r"^\[  FAILED  \] ([A-Za-z]\w*\.\w+)", r.stdout, re.M)))
+    if failed:
+        return ", ".join(failed)
+    return f"test binary exited with {r.returncode} (crash or assert)" if r.returncode != 0 else ""
+
+
+def run_simulator() -> str:
+    """'seed N: <invariant>' for the first failing seed; empty if all passed."""
+    try:
+        r = subprocess.run([str(binary("src", "ledger_sim")), f"--seeds=1..{SIM_SEEDS}", "--verbose",
+                            "--stop-on-failure"], capture_output=True, text=True, timeout=TEST_TIMEOUT_S)
+    except subprocess.TimeoutExpired:
+        return "timed out"
+    m = re.search(r"^FAILED seed (\d+): (\S+) violated", r.stdout, re.M)
+    if m:
+        return f"seed {m.group(1)}: {m.group(2)}"
+    if r.returncode != 0:
+        passed = re.findall(r"^seed (\d+) PASS", r.stdout, re.M)
+        seed = int(passed[-1]) + 1 if passed else 1
+        return f"seed {seed}: crashed (exit {r.returncode})"
+    return ""
 
 
 def check(m: Mutant) -> tuple[str, str]:
@@ -123,20 +160,24 @@ def check(m: Mutant) -> tuple[str, str]:
         ok, log = build()
         if not ok:
             first_error = next((l for l in log.splitlines() if "error" in l), "unknown error")
-            return "ERROR", "mutant does not compile: " + first_error.strip()[:120]
-        code, out = run_tests()
-        failed = sorted(set(re.findall(r"^\[  FAILED  \] ([A-Za-z]\w*\.\w+)", out, re.M)))
-        if failed:
-            return "CAUGHT", ", ".join(failed)
-        if code != 0:
-            return "CAUGHT", f"test binary exited with {code} (crash or assert)"
-        return "SURVIVED", ""
+            return "ERROR", ("mutant does not compile: " + first_error.strip()[:120], "")
+        tests, simulator = run_tests(), run_simulator()
+        return ("CAUGHT" if tests or simulator else "SURVIVED"), (tests, simulator)
     finally:
         path.write_text(original, encoding="utf-8", newline="")
 
 
 def main(argv: list[str]) -> int:
-    selected = [m for m in MUTANTS if len(argv) == 1 or m.id in argv[1:]]
+    global BUILD_DIR, SIM_SEEDS
+    ids = []
+    for arg in argv[1:]:
+        if arg.startswith("--preset="):
+            BUILD_DIR = ROOT / "build" / arg.split("=", 1)[1]
+        elif arg.startswith("--sim-seeds="):
+            SIM_SEEDS = int(arg.split("=", 1)[1])
+        else:
+            ids.append(arg)
+    selected = [m for m in MUTANTS if not ids or m.id in ids]
     if not selected:
         sys.exit(f"no such mutant; known: {', '.join(m.id for m in MUTANTS)}")
     ok, log = build()
@@ -145,15 +186,16 @@ def main(argv: list[str]) -> int:
 
     results = []
     for m in selected:
-        verdict, detail = check(m)
-        results.append((m, verdict, detail))
+        verdict, (tests, simulator) = check(m)
+        results.append((m, verdict, tests, simulator))
         print(f"{m.id:3} {verdict:8} {m.description}", flush=True)
 
     build()  # leave the build matching the restored sources
-    print("\n| Mutant | Bug | Result | Caught by |\n|---|---|---|---|")
-    for m, verdict, detail in results:
-        print(f"| {m.id} | {m.description} | {verdict} | {detail} |")
-    return 0 if all(v == "CAUGHT" for _, v, _ in results) else 1
+    print(f"\n| Mutant | Bug | Result | Tests that fail (simulation tests excluded) | "
+          f"Simulator, seeds 1..{SIM_SEEDS}: first failure |\n|---|---|---|---|---|")
+    for m, verdict, tests, simulator in results:
+        print(f"| {m.id} | {m.description} | {verdict} | {tests or 'none'} | {simulator or 'none'} |")
+    return 0 if all(v == "CAUGHT" for _, v, _, _ in results) else 1
 
 
 if __name__ == "__main__":

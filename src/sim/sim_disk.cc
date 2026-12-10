@@ -56,7 +56,7 @@ bool SimDisk::mutation() {
 
 // Draws from the RNG only when the fault is enabled, so that turning faults
 // off leaves every other random decision in a run unchanged.
-bool SimDisk::inject(std::uint64_t probability) {
+bool SimDisk::inject(std::uint64_t probability) const {
   return probability > 0 && rng_.chance(probability, Faults::kDenominator);
 }
 
@@ -108,9 +108,13 @@ IoStatus SimDisk::sync_namespace() {
   return IoStatus::kOk;
 }
 
-std::vector<std::string> SimDisk::list() const {
+IoResult<std::vector<std::string>> SimDisk::list() const {
+  if (!alive() || inject(faults_.read_error)) return {IoStatus::kIoError, {}};
+  return {IoStatus::kOk, names()};
+}
+
+std::vector<std::string> SimDisk::names() const {
   std::vector<std::string> out;
-  if (!alive()) return out;
   for (const auto& entry : names_) out.push_back(entry.first);  // std::map: already sorted
   return out;
 }
@@ -249,6 +253,12 @@ std::optional<std::vector<std::byte>> SimDisk::contents(std::string_view name) c
   auto it = names_.find(name);
   if (it == names_.end()) return std::nullopt;
   return inodes_.at(it->second).current;
+}
+
+std::optional<std::uint64_t> SimDisk::durable_size(std::string_view name) const {
+  auto it = names_.find(name);
+  if (it == names_.end()) return std::nullopt;
+  return inodes_.at(it->second).durable.size();
 }
 
 }  // namespace ledger::sim

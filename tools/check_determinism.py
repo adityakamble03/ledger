@@ -7,9 +7,9 @@ makes seeds stop replaying, and nothing fails loudly when that happens. So
 direct access to the real world is banned everywhere in src/ except the
 production implementations in src/env/system_*.
 
-Layering is checked too: src/core must not include env/, storage/ or sim/
-headers; src/env must not include storage/ or sim/; and src/storage
-(production code) must not include sim/.
+Layering is checked too (see LAYERING): each layer may include only the
+layers below it, and production code (core, env, storage, server) never
+includes the simulated environment (sim/) or the simulator (simulator/).
 
 Usage:   python tools/check_determinism.py <src_dir>
 Exit:    0 if clean, 1 if violations were found, 2 on usage error.
@@ -47,12 +47,11 @@ BANNED = [
 
 # Layering: (directory prefix, forbidden include prefix)
 LAYERING = [
-    ("core/", "env/"),
-    ("core/", "storage/"),
-    ("core/", "sim/"),
-    ("env/", "storage/"),
-    ("env/", "sim/"),
-    ("storage/", "sim/"),
+    ("core/", "env/"), ("core/", "storage/"), ("core/", "server/"), ("core/", "sim/"), ("core/", "simulator/"),
+    ("env/", "storage/"), ("env/", "server/"), ("env/", "sim/"), ("env/", "simulator/"),
+    ("storage/", "server/"), ("storage/", "sim/"), ("storage/", "simulator/"),
+    ("server/", "sim/"), ("server/", "simulator/"),
+    ("sim/", "core/"), ("sim/", "storage/"), ("sim/", "server/"), ("sim/", "simulator/"),
 ]
 
 SOURCE_SUFFIXES = {".h", ".hpp", ".cc", ".cpp"}

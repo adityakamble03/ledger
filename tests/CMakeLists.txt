@@ -15,8 +15,14 @@ add_executable(ledger_tests
   core/invariants_test.cc
   core/ledger_property_test.cc
   env/random_test.cc
+  env/system_disk_test.cc
+  server/protocol_test.cc
+  server/server_test.cc
   sim/sim_clock_test.cc
   sim/sim_disk_test.cc
+  sim/sim_network_test.cc
+  simulator/checker_test.cc
+  simulator/simulator_test.cc
   storage/crc32c_test.cc
   storage/wal_test.cc
   storage/snapshot_test.cc
@@ -24,11 +30,17 @@ add_executable(ledger_tests
   storage/crash_test.cc
   support/no_crash_dialogs.cc)
 target_link_libraries(ledger_tests PRIVATE
-  ledger_core ledger_env ledger_storage ledger_sim ledger_warnings GTest::gtest_main)
+  ledger_core ledger_env ledger_storage ledger_server ledger_sim_env ledger_simulator
+  ledger_warnings GTest::gtest_main)
 
 include(GoogleTest)
 # A hung test fails after two minutes instead of stalling the suite.
 gtest_discover_tests(ledger_tests DISCOVERY_MODE PRE_TEST PROPERTIES TIMEOUT 120)
+
+# The simulator's command line: a handful of seeds, end to end, through the
+# same entry point a developer uses to replay a failure.
+add_test(NAME ledger_sim_cli COMMAND ledger_sim --seeds=1..20)
+set_tests_properties(ledger_sim_cli PROPERTIES TIMEOUT 120)
 
 # Determinism lint (DESIGN.md §7.1, rules R1-R3): real-world access only in src/env/system_*.
 find_package(Python3 COMPONENTS Interpreter)

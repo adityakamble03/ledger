@@ -28,9 +28,18 @@ struct RecoveryInfo {
   std::uint64_t truncated_bytes = 0;  // torn tail cut from the last segment
 };
 
+// Sees every command as it is appended to the log, with its LSN. The
+// simulator uses it to check that recovery restores exactly a prefix of the
+// log (invariant D2); a replica or a change feed could use it the same way.
+class LogObserver {
+ public:
+  virtual ~LogObserver() = default;
+  virtual void on_logged(Lsn lsn, const Command& command) = 0;
+};
+
 // The ledger plus its write-ahead log and snapshots (DESIGN.md §6).
 //
-// Protocol for the caller (the server, from Week 3):
+// Protocol for the caller (the server, src/server/):
 //  1. Call create_account() / transfer(). The command is applied in memory
 //     and, if it changed state, its WAL record is buffered.
 //  2. Note last_lsn() right after the call. The response must not be released
@@ -67,8 +76,13 @@ class DurableLedger {
 
   Lsn last_lsn() const { return last_lsn_; }        // last record appended (maybe buffered)
   Lsn durable_lsn() const { return durable_lsn_; }  // last record known to be on stable storage
+  Lsn snapshot_lsn() const { return snapshot_lsn_; }  // last record covered by the snapshot
   bool failed() const { return failed_; }
   const Ledger& ledger() const { return ledger_; }
+
+  // Not owned; may be null. Called after each command is appended (buffered,
+  // not yet durable).
+  void set_observer(LogObserver* observer) { observer_ = observer; }
 
   DurableLedger(const DurableLedger&) = delete;
   DurableLedger& operator=(const DurableLedger&) = delete;
@@ -90,6 +104,7 @@ class DurableLedger {
   Lsn durable_lsn_ = 0;
   Lsn snapshot_lsn_ = 0;
   bool failed_ = false;
+  LogObserver* observer_ = nullptr;
 };
 
 }  // namespace ledger::storage

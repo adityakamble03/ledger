@@ -53,7 +53,7 @@ class SimDisk final : public Disk {
   IoStatus rename(std::string_view from, std::string_view to) override;
   IoStatus remove(std::string_view name) override;
   IoStatus sync_namespace() override;
-  std::vector<std::string> list() const override;
+  IoResult<std::vector<std::string>> list() const override;
 
   // Fault injection
   void set_faults(const Faults& faults) { faults_ = faults; }
@@ -70,6 +70,8 @@ class SimDisk final : public Disk {
   std::uint64_t mutating_ops() const { return ops_; }  // successful mutating calls so far
   bool has_unsynced_data() const;                      // any file or namespace change not yet durable
   std::optional<std::vector<std::byte>> contents(std::string_view name) const;  // as a reader sees it
+  std::optional<std::uint64_t> durable_size(std::string_view name) const;     // bytes that survive power loss
+  std::vector<std::string> names() const;  // like list(), but never fails: for tests and the simulator
 
  private:
   friend class SimFile;
@@ -91,7 +93,7 @@ class SimDisk final : public Disk {
   // state (counts toward die_after).
   bool alive() const { return !dead_; }
   bool mutation();
-  bool inject(std::uint64_t probability);
+  bool inject(std::uint64_t probability) const;
   void invalidate_handles() { ++generation_; }
   void record_namespace_change() { namespace_history_.push_back(names_); }
   void apply_power_loss(Inode& inode);

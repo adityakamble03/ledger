@@ -27,6 +27,13 @@ else()
     $<$<BOOL:${LEDGER_WERROR}>:-Werror>)
 endif()
 
+# MinGW: link the GCC runtime statically. Otherwise the binaries load
+# whichever libstdc++-6.dll comes first on PATH. Git for Windows ships an
+# older one, and from Git Bash a test binary then fails to start (exit 127).
+if(MINGW)
+  add_link_options(-static)
+endif()
+
 if(LEDGER_SANITIZE)
   add_compile_options(-fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=all)
   add_link_options(-fsanitize=address,undefined)

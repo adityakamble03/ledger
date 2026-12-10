@@ -12,8 +12,7 @@ namespace ledger {
 
 // Implementations:
 //   simulation: sim::SimDisk (src/sim/sim_disk.*), which injects every fault below
-//   production: SystemDisk   (src/env/system_disk.*), planned for Week 3 with the
-//               server, its first production user (DESIGN.md §7.2)
+//   production: SystemDisk   (src/env/system_disk.*), files in one directory
 
 enum class IoStatus : std::uint8_t {
   kOk,
@@ -95,8 +94,10 @@ class Disk {
 
   virtual IoStatus sync_namespace() = 0;
 
-  // All file names, sorted, so callers never depend on directory order.
-  virtual std::vector<std::string> list() const = 0;
+  // All file names, sorted, so callers never depend on directory order. It
+  // can fail like any other call: a failed listing must never be mistaken
+  // for an empty directory, or recovery would start an empty ledger.
+  virtual IoResult<std::vector<std::string>> list() const = 0;
 };
 
 }  // namespace ledger

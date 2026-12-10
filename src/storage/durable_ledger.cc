@@ -68,7 +68,9 @@ DurableLedger::OpenResult DurableLedger::open(Disk& disk) {
   auto io_error = [&stop](const std::string& what) { return stop(StoreStatus::kIoError, what); };
   auto corrupt = [&stop](const std::string& what) { return stop(StoreStatus::kCorrupt, what); };
 
-  const std::vector<std::string> names = disk.list();
+  IoResult<std::vector<std::string>> listed = disk.list();
+  if (!listed.ok()) return io_error("cannot list the disk");
+  const std::vector<std::string> names = std::move(listed.value);
 
   // ---- 1. Snapshot.
   LedgerState state;
@@ -220,6 +222,7 @@ TransferResult DurableLedger::transfer(const TransferRequest& req, Timestamp now
 
 void DurableLedger::log(Command command) {
   ++last_lsn_;
+  if (observer_ != nullptr) observer_->on_logged(last_lsn_, command);
   append_record(pending_,
                 WalRecord{.lsn = last_lsn_, .durable_lsn = durable_lsn_, .command = std::move(command)});
 }
