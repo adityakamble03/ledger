@@ -1,0 +1,4 @@
+# Keep LF everywhere, including Windows checkouts (the system git config here
+# sets core.autocrlf=true). tools/mutation_check.py matches exact source text,
+# including "\n", so CRLF checkouts would break it.
+* text=auto eol=lf

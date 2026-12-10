@@ -1,0 +1,5 @@
+build/
+.cache/
+.vs/
+CMakeUserPresets.json
+__pycache__/
