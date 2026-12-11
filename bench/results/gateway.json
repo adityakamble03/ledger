@@ -6,8 +6,8 @@
   "out": null
  },
  "environment": {
-  "commit": "36eb2a5",
-  "uncommitted_changes": true,
+  "commit": "f362040",
+  "uncommitted_changes": false,
   "build_type": "RelWithDebInfo",
   "planted_bugs_compiled_in": "ON",
   "compiler": "c++.exe (Rev6, Built by MSYS2 project) 16.1.0",
@@ -946,5 +946,5 @@
    }
   }
  },
- "wall_seconds": 36.7
+ "wall_seconds": 41.9
 }

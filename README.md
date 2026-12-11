@@ -76,7 +76,7 @@ Each simulator cell: seeds that fail, out of 10,000; median time-to-find in simu
   another currency (and no unit test does). B7, the bug held out until the harness was frozen,
   because the simulator's crashes never land inside a checkpoint; only the crash harness finds
   it.
-- One `ledger_sim` process runs 75,000–114,000 events per second here, so every median is under
+- One `ledger_sim` process runs 78,000–119,000 events per second here, so every median is under
   3 seconds.
 
 Full tables (p90, max, the invariants violated, the failing unit tests):
@@ -84,7 +84,7 @@ Full tables (p90, max, the invariants violated, the failing unit tests):
 discussion: [DESIGN §8.1](docs/DESIGN.md).
 
 ```sh
-python bench/time_to_find.py          # 479 s with 8 processes
+python bench/time_to_find.py          # 464 s with 8 processes
 ```
 
 ### The gateway against scripted bad agents
@@ -121,7 +121,7 @@ Full tables, including every ablation: [bench/results/gateway.md](bench/results/
 Method and discussion: [DESIGN §9.4](docs/DESIGN.md).
 
 ```sh
-python bench/gateway_eval.py          # 37 s
+python bench/gateway_eval.py          # 42 s
 ```
 
 ## What exists

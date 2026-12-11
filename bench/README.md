@@ -32,7 +32,7 @@ python bench/time_to_find.py --seeds=500 --bugs=1,3 --modes=uniform   # a quick 
   campaign runs seeds in order until one fails; the report gives the number of campaigns and
   the median, p90 and max over them. Seconds are a rough conversion at the measured events per
   second of one `ledger_sim` process, while 8 run in parallel.
-- **Cost.** 479 s on a 16-thread laptop (AMD Ryzen 7 7840HS) at the default of 10,000 seeds.
+- **Cost.** 464 s on a 16-thread laptop (AMD Ryzen 7 7840HS) at the default of 10,000 seeds.
 - **Output.** `results/time_to_find.md`, `results/time_to_find.json`, and one CSV line per run
   in `results/raw/` (4.3 MB; not committed, since rerunning regenerates it).
 
@@ -51,7 +51,7 @@ python bench/gateway_eval.py                     # 100 tasks, 6 agents, 9 condit
 - **Scoring.** Every run starts a fresh `ledger_server` on a fresh directory, kills it at the
   end, and reads the directory back with `ledger_dump`. The score is what the ledger durably
   holds, not what the gateway or the agent believed.
-- **Cost.** 37 s on the same laptop.
+- **Cost.** 42 s on the same laptop.
 - **Output.** `results/gateway.md`, `results/gateway.json`.
 
 The scripted agents are deterministic by construction: their numbers show which mechanism

@@ -10,8 +10,8 @@
   ]
  },
  "environment": {
-  "commit": "36eb2a5",
-  "uncommitted_changes": true,
+  "commit": "f362040",
+  "uncommitted_changes": false,
   "build_type": "RelWithDebInfo",
   "planted_bugs_compiled_in": "ON",
   "compiler": "c++.exe (Rev6, Built by MSYS2 project) 16.1.0",
@@ -38,8 +38,8 @@
    "stopped_on_corruption": 0,
    "approximate_runs": 0,
    "total_events": 12559083,
-   "seconds": 167.2,
-   "events_per_second": 75113,
+   "seconds": 161.71,
+   "events_per_second": 77662,
    "campaign_events": [],
    "unfinished_events": 12559083
   },
@@ -51,8 +51,8 @@
    "stopped_on_corruption": 2466,
    "approximate_runs": 0,
    "total_events": 16819743,
-   "seconds": 147.16,
-   "events_per_second": 114293,
+   "seconds": 141.58,
+   "events_per_second": 118799,
    "campaign_events": [],
    "unfinished_events": 16819743
   },
@@ -64,8 +64,8 @@
    "stopped_on_corruption": 288,
    "approximate_runs": 0,
    "total_events": 16382590,
-   "seconds": 179.86,
-   "events_per_second": 91083,
+   "seconds": 168.24,
+   "events_per_second": 97374,
    "campaign_events": [],
    "unfinished_events": 16382590
   }
@@ -82,7 +82,7 @@
      "ServerTest.RepliesOnlyAfterTheGroupCommit"
     ],
     "crashed_in": null,
-    "seconds": 1.68
+    "seconds": 1.48
    },
    "simulator": {
     "none": {
@@ -95,8 +95,8 @@
      "stopped_on_corruption": 0,
      "approximate_runs": 0,
      "total_events": 12325771,
-     "seconds": 165.82,
-     "events_per_second": 74330,
+     "seconds": 156.37,
+     "events_per_second": 78826,
      "campaign_events": [
       7719,
       4920,
@@ -3643,7 +3643,7 @@
      "median_events": 2668,
      "p90_events": 7433,
      "max_events": 23091,
-     "median_seconds": 0.036
+     "median_seconds": 0.034
     },
     "uniform": {
      "seeds": 10000,
@@ -3655,8 +3655,8 @@
      "stopped_on_corruption": 515,
      "approximate_runs": 0,
      "total_events": 3762217,
-     "seconds": 31.59,
-     "events_per_second": 119093,
+     "seconds": 27.89,
+     "events_per_second": 134902,
      "campaign_events": [
       109,
       129,
@@ -12272,8 +12272,8 @@
      "stopped_on_corruption": 124,
      "approximate_runs": 0,
      "total_events": 8230084,
-     "seconds": 89.36,
-     "events_per_second": 92095,
+     "seconds": 83.16,
+     "events_per_second": 98971,
      "campaign_events": [
       56,
       176,
@@ -18490,7 +18490,7 @@
      "median_events": 695,
      "p90_events": 3515,
      "max_events": 16466,
-     "median_seconds": 0.008
+     "median_seconds": 0.007
     }
    }
   },
@@ -18503,7 +18503,7 @@
      "ServerTest.AReplayOfAnUnsyncedTransferWaitsForTheSync"
     ],
     "crashed_in": null,
-    "seconds": 1.5
+    "seconds": 1.42
    },
    "simulator": {
     "none": {
@@ -18514,8 +18514,8 @@
      "stopped_on_corruption": 0,
      "approximate_runs": 0,
      "total_events": 12521203,
-     "seconds": 163.08,
-     "events_per_second": 76780,
+     "seconds": 152.45,
+     "events_per_second": 82134,
      "campaign_events": [],
      "unfinished_events": 12521203
     },
@@ -18529,8 +18529,8 @@
      "stopped_on_corruption": 2293,
      "approximate_runs": 0,
      "total_events": 15421385,
-     "seconds": 132.35,
-     "events_per_second": 116522,
+     "seconds": 125.6,
+     "events_per_second": 122785,
      "campaign_events": [
       8802,
       8284,
@@ -19293,7 +19293,7 @@
      "median_events": 13482,
      "p90_events": 45274,
      "max_events": 183154,
-     "median_seconds": 0.116
+     "median_seconds": 0.11
     },
     "swarm": {
      "seeds": 10000,
@@ -19305,8 +19305,8 @@
      "stopped_on_corruption": 279,
      "approximate_runs": 0,
      "total_events": 15871854,
-     "seconds": 174.51,
-     "events_per_second": 90953,
+     "seconds": 162.47,
+     "events_per_second": 97691,
      "campaign_events": [
       1978,
       6655,
@@ -19581,7 +19581,7 @@
      "median_events": 41376,
      "p90_events": 135407,
      "max_events": 339966,
-     "median_seconds": 0.455
+     "median_seconds": 0.424
     }
    }
   },
@@ -19591,7 +19591,7 @@
     "caught": false,
     "failed_tests": [],
     "crashed_in": null,
-    "seconds": 1.55
+    "seconds": 1.63
    },
    "simulator": {
     "none": {
@@ -19602,8 +19602,8 @@
      "stopped_on_corruption": 0,
      "approximate_runs": 0,
      "total_events": 12559083,
-     "seconds": 162.48,
-     "events_per_second": 77295,
+     "seconds": 156.87,
+     "events_per_second": 80062,
      "campaign_events": [],
      "unfinished_events": 12559083
     },
@@ -19618,8 +19618,8 @@
      "stopped_on_corruption": 2237,
      "approximate_runs": 0,
      "total_events": 15508727,
-     "seconds": 130.21,
-     "events_per_second": 119102,
+     "seconds": 126.48,
+     "events_per_second": 122618,
      "campaign_events": [
       5729,
       8125,
@@ -20787,7 +20787,7 @@
      "median_events": 8658,
      "p90_events": 31208,
      "max_events": 92710,
-     "median_seconds": 0.073
+     "median_seconds": 0.071
     },
     "swarm": {
      "seeds": 10000,
@@ -20800,8 +20800,8 @@
      "stopped_on_corruption": 283,
      "approximate_runs": 0,
      "total_events": 16062794,
-     "seconds": 174.03,
-     "events_per_second": 92299,
+     "seconds": 163.7,
+     "events_per_second": 98122,
      "campaign_events": [
       50225,
       82556,
@@ -21146,7 +21146,7 @@
      "median_events": 32223,
      "p90_events": 110692,
      "max_events": 306199,
-     "median_seconds": 0.349
+     "median_seconds": 0.328
     }
    }
   },
@@ -21160,7 +21160,7 @@
      "WalTest.SegmentNamesSortInLsnOrder"
     ],
     "crashed_in": null,
-    "seconds": 1.2
+    "seconds": 1.01
    },
    "simulator": {
     "none": {
@@ -21173,8 +21173,8 @@
      "stopped_on_corruption": 0,
      "approximate_runs": 0,
      "total_events": 12559083,
-     "seconds": 162.65,
-     "events_per_second": 77215,
+     "seconds": 151.89,
+     "events_per_second": 82683,
      "campaign_events": [
       152296,
       81704,
@@ -21210,7 +21210,7 @@
      "median_events": 201541,
      "p90_events": 1311209,
      "max_events": 1528775,
-     "median_seconds": 2.61
+     "median_seconds": 2.438
     },
     "uniform": {
      "seeds": 10000,
@@ -21222,8 +21222,8 @@
      "stopped_on_corruption": 2436,
      "approximate_runs": 0,
      "total_events": 16740482,
-     "seconds": 144.42,
-     "events_per_second": 115913,
+     "seconds": 137.0,
+     "events_per_second": 122195,
      "campaign_events": [
       69697,
       130880,
@@ -21311,7 +21311,7 @@
      "median_events": 140409,
      "p90_events": 480163,
      "max_events": 813359,
-     "median_seconds": 1.211
+     "median_seconds": 1.149
     },
     "swarm": {
      "seeds": 10000,
@@ -21323,8 +21323,8 @@
      "stopped_on_corruption": 288,
      "approximate_runs": 0,
      "total_events": 16312401,
-     "seconds": 175.01,
-     "events_per_second": 93210,
+     "seconds": 163.99,
+     "events_per_second": 99472,
      "campaign_events": [
       305438,
       283035,
@@ -21403,7 +21403,7 @@
      "median_events": 165935,
      "p90_events": 550568,
      "max_events": 919326,
-     "median_seconds": 1.78
+     "median_seconds": 1.668
     }
    }
   },
@@ -21413,7 +21413,7 @@
     "caught": false,
     "failed_tests": [],
     "crashed_in": null,
-    "seconds": 1.48
+    "seconds": 1.4
    },
    "simulator": {
     "none": {
@@ -21424,8 +21424,8 @@
      "stopped_on_corruption": 0,
      "approximate_runs": 0,
      "total_events": 12559083,
-     "seconds": 164.42,
-     "events_per_second": 76384,
+     "seconds": 152.86,
+     "events_per_second": 82160,
      "campaign_events": [],
      "unfinished_events": 12559083
     },
@@ -21437,8 +21437,8 @@
      "stopped_on_corruption": 2466,
      "approximate_runs": 0,
      "total_events": 16819743,
-     "seconds": 145.68,
-     "events_per_second": 115461,
+     "seconds": 154.81,
+     "events_per_second": 108647,
      "campaign_events": [],
      "unfinished_events": 16819743
     },
@@ -21450,8 +21450,8 @@
      "stopped_on_corruption": 288,
      "approximate_runs": 0,
      "total_events": 16382590,
-     "seconds": 171.79,
-     "events_per_second": 95366,
+     "seconds": 176.56,
+     "events_per_second": 92789,
      "campaign_events": [],
      "unfinished_events": 16382590
     }
@@ -21465,7 +21465,7 @@
      "ServerTest.RepliesOnlyAfterTheGroupCommit"
     ],
     "crashed_in": null,
-    "seconds": 1.45
+    "seconds": 1.65
    },
    "simulator": {
     "none": {
@@ -21476,8 +21476,8 @@
      "stopped_on_corruption": 0,
      "approximate_runs": 0,
      "total_events": 12927450,
-     "seconds": 157.32,
-     "events_per_second": 82174,
+     "seconds": 165.59,
+     "events_per_second": 78068,
      "campaign_events": [],
      "unfinished_events": 12927450
     },
@@ -21491,8 +21491,8 @@
      "stopped_on_corruption": 2424,
      "approximate_runs": 0,
      "total_events": 16735571,
-     "seconds": 139.22,
-     "events_per_second": 120209,
+     "seconds": 145.01,
+     "events_per_second": 115410,
      "campaign_events": [
       26165,
       7861,
@@ -21937,7 +21937,7 @@
      "median_events": 26980,
      "p90_events": 86947,
      "max_events": 251969,
-     "median_seconds": 0.224
+     "median_seconds": 0.234
     },
     "swarm": {
      "seeds": 10000,
@@ -21949,8 +21949,8 @@
      "stopped_on_corruption": 275,
      "approximate_runs": 0,
      "total_events": 16352432,
-     "seconds": 169.82,
-     "events_per_second": 96292,
+     "seconds": 170.16,
+     "events_per_second": 96101,
      "campaign_events": [
       20968,
       281755,
@@ -22176,7 +22176,7 @@
      "median_events": 59015,
      "p90_events": 159276,
      "max_events": 370789,
-     "median_seconds": 0.613
+     "median_seconds": 0.614
     }
    }
   },
@@ -22188,7 +22188,7 @@
      "CrashTest.EveryWriteAndSyncBoundary"
     ],
     "crashed_in": null,
-    "seconds": 0.88
+    "seconds": 0.99
    },
    "simulator": {
     "none": {
@@ -22199,8 +22199,8 @@
      "stopped_on_corruption": 0,
      "approximate_runs": 0,
      "total_events": 12559083,
-     "seconds": 159.66,
-     "events_per_second": 78663,
+     "seconds": 157.73,
+     "events_per_second": 79625,
      "campaign_events": [],
      "unfinished_events": 12559083
     },
@@ -22212,8 +22212,8 @@
      "stopped_on_corruption": 2466,
      "approximate_runs": 0,
      "total_events": 16819743,
-     "seconds": 144.4,
-     "events_per_second": 116483,
+     "seconds": 142.03,
+     "events_per_second": 118420,
      "campaign_events": [],
      "unfinished_events": 16819743
     },
@@ -22225,13 +22225,13 @@
      "stopped_on_corruption": 288,
      "approximate_runs": 0,
      "total_events": 16382590,
-     "seconds": 172.85,
-     "events_per_second": 94779,
+     "seconds": 171.96,
+     "events_per_second": 95271,
      "campaign_events": [],
      "unfinished_events": 16382590
     }
    }
   }
  },
- "wall_seconds": 479.4
+ "wall_seconds": 464.2
 }

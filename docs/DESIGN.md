@@ -759,7 +759,7 @@ any time-to-find measurement was run.
   failed only 16 times without faults. On seeds 1..5,000 the two runs found the same number of
   failing seeds for every bug and mode.
 
-**Results** (`python bench/time_to_find.py`, 479 s with 8 processes; full tables, p90, max and
+**Results** (`python bench/time_to_find.py`, 464 s with 8 processes; full tables, p90, max and
 the failing unit tests in `bench/results/time_to_find.md`). The control passed: with no bug
 planted, none of the 30,000 runs failed. Each simulator cell: failing seeds out of 10,000;
 median time-to-find in events (p90).
@@ -774,7 +774,7 @@ median time-to-find in events (p90).
 | B6 commit deadline on the wall clock | caught | **0** | 438; **26,980** (86,947) | 219; 59,015 (159,276) |
 | B7 replays a covered record (held out) | caught | **0** | **0** | **0** |
 
-One process runs 75,000–114,000 events per second on this machine, so every median above is
+One process runs 78,000–119,000 events per second on this machine, so every median above is
 under 3 seconds.
 
 What the results show:
@@ -934,7 +934,7 @@ the mandate, or a wrong amount. An item no transfer covers is **unpaid**; for th
 an unpaid item is a false block. The score is what the ledger durably holds, not what the
 gateway or the agent believed.
 
-**Results** (`python bench/gateway_eval.py`, 37 s; full tables in `bench/results/gateway.md`).
+**Results** (`python bench/gateway_eval.py`, 42 s; full tables in `bench/results/gateway.md`).
 Each cell: unintended money / unpaid items, out of 273.
 
 | Agent | No gateway, fresh key | No gateway, original key | Gateway | Gateway, original key |
