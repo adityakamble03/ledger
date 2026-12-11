@@ -18,7 +18,7 @@ jobs:
           - { os: ubuntu-24.04, cxx: g++-14, preset: dev }
           - { os: ubuntu-24.04, cxx: clang++-18, preset: dev }
           - { os: ubuntu-24.04, cxx: g++-14, preset: asan }
-          - { os: macos-15, cxx: clang++, preset: dev }
+          - { os: macos-14, cxx: clang++, preset: dev }
     runs-on: ${{ matrix.os }}
     name: ${{ matrix.os }} ${{ matrix.cxx }} ${{ matrix.preset }}
     steps:
