@@ -198,8 +198,9 @@ def environment(build_dir: pathlib.Path, jobs: int) -> dict:
     elif pathlib.Path("/proc/cpuinfo").exists():
         m = re.search(r"^model name\s*:\s*(.*)$", pathlib.Path("/proc/cpuinfo").read_text(), re.M)
         cpu = m.group(1) if m else cpu
+    # Inputs only: the reports in bench/results are this script's own output.
     dirty = bool(run_text(["git", "-C", str(ROOT), "status", "--porcelain", "--", "src", "tests", "tools",
-                           "bench", "CMakeLists.txt"]))
+                           "bench", "gateway", "CMakeLists.txt", ":(exclude)bench/results"]))
     return {
         "commit": run_text(["git", "-C", str(ROOT), "rev-parse", "--short", "HEAD"]) or "unknown",
         "uncommitted_changes": dirty,
