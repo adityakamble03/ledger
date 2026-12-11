@@ -22,6 +22,10 @@ namespace {
 constexpr NodeId kServerNode = 1;
 constexpr NodeId kFirstClientNode = 2;
 constexpr std::uint64_t kMaxEvents = 20'000'000;  // a safety net; real runs need far fewer
+// A correct run handles at most a few dozen events at one instant. Many more
+// means something keeps asking to run "now" without making progress (a
+// deadline that never becomes due, say): a livelock, reported as L1.
+constexpr std::uint64_t kMaxEventsAtOneInstant = 10'000;
 
 std::string node_name(NodeId node) { return node == kServerNode ? "S" : "c" + std::to_string(node); }
 
@@ -111,7 +115,7 @@ Simulation::Simulation(std::uint64_t seed, const RunOptions& options)
       options_(options),
       root_(seed),
       swarm_rng_(root_.next_u64()),
-      swarm_(choose_swarm(swarm_rng_)),
+      swarm_(choose_swarm(swarm_rng_, options.faults)),
       network_rng_(root_.next_u64()),
       disk_rng_(root_.next_u64()),
       faults_rng_(root_.next_u64()),
@@ -143,6 +147,7 @@ Simulation::Simulation(std::uint64_t seed, const RunOptions& options)
 RunResult Simulation::run() {
   trace_.add("seed " + std::to_string(seed_) + " | " + describe(swarm_));
   restart_server();  // the first start, on an empty disk
+  std::uint64_t events_at_this_instant = 0;
   while (!checker_.failed() && !stats_.stopped_on_corruption) {
     if (all_clients_done()) {
       finish();
@@ -158,6 +163,12 @@ RunResult Simulation::run() {
       break;
     }
     const Nanos at = std::max(next->at, now());
+    events_at_this_instant = at == now() ? events_at_this_instant + 1 : 0;
+    if (events_at_this_instant > kMaxEventsAtOneInstant) {
+      checker_.fail("L1", "simulated time stopped advancing: " + std::to_string(kMaxEventsAtOneInstant) +
+                              " events at t=" + format_time(now()) + " without progress");
+      break;
+    }
     if (healed_) {
       check_liveness(at);
       if (checker_.failed()) break;

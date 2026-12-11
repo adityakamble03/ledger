@@ -31,7 +31,26 @@ std::string percent(std::uint64_t per_million) {
 
 }  // namespace
 
-Swarm choose_swarm(Random& rng) {
+namespace {
+
+// A timeout shorter than a round trip would make every request a retry.
+void set_client_timeouts(Swarm& s) {
+  s.client_initial_timeout = 2 * s.network.max_delay + s.server.commit_interval + 5 * kMillisecond;
+  s.client_max_timeout = std::max(kSecond, 4 * s.client_initial_timeout);
+}
+
+}  // namespace
+
+const char* to_string(FaultMode mode) {
+  switch (mode) {
+    case FaultMode::kSwarm: return "swarm";
+    case FaultMode::kUniform: return "uniform";
+    case FaultMode::kNone: return "none";
+  }
+  return "<unknown FaultMode>";
+}
+
+Swarm choose_swarm(Random& rng, FaultMode mode) {
   Swarm s;
   s.clients = static_cast<std::uint32_t>(2 + rng.uniform(7));              // 2..8
   s.accounts_per_client = static_cast<std::uint32_t>(2 + rng.uniform(3));  // 2..4
@@ -64,9 +83,38 @@ Swarm choose_swarm(Random& rng) {
   s.server.max_batch = pick(rng, {std::size_t{1}, std::size_t{8}, std::size_t{64}});
   s.server.checkpoint_every = pick(rng, {std::uint64_t{0}, std::uint64_t{10}, std::uint64_t{100}});
 
-  // A timeout shorter than a round trip would make every request a retry.
-  s.client_initial_timeout = 2 * s.network.max_delay + s.server.commit_interval + 5 * kMillisecond;
-  s.client_max_timeout = std::max(kSecond, 4 * s.client_initial_timeout);
+  // Everything above is drawn in every mode, so the workload and the server
+  // settings depend only on the seed. The modes differ only in the faults.
+  if (mode == FaultMode::kNone) {
+    s.network.drop = 0;
+    s.network.duplicate = 0;
+    s.network.max_delay = 100 * kMicrosecond;  // the swarm's smallest choice
+    s.crash_interval = 0;
+    s.crash_during_recovery = false;
+    s.disk = {};
+    s.clock_jump_interval = 0;
+    s.clock_jump_max = 0;
+    s.bit_rot = false;
+  } else if (mode == FaultMode::kUniform) {
+    // Every fault on. A fault the swarm left off gets one of its nonzero rates.
+    if (s.network.drop == 0) {
+      s.network.drop = pick(rng, {std::uint64_t{10'000}, std::uint64_t{50'000}, std::uint64_t{200'000}});
+    }
+    if (s.network.duplicate == 0) s.network.duplicate = pick(rng, {std::uint64_t{10'000}, std::uint64_t{100'000}});
+    if (s.crash_interval == 0) s.crash_interval = pick(rng, {20 * kMillisecond, 200 * kMillisecond, 2 * kSecond});
+    s.crash_during_recovery = true;
+    if (s.disk.write_error == 0) {
+      s.disk.write_error = pick(rng, {std::uint64_t{1'000}, std::uint64_t{10'000}});
+      s.disk.sync_error = pick(rng, {std::uint64_t{1'000}, std::uint64_t{10'000}});
+    }
+    s.disk.read_error = 1'000;
+    if (s.clock_jump_interval == 0) {
+      s.clock_jump_interval = pick(rng, {10 * kMillisecond, kSecond});
+      s.clock_jump_max = pick(rng, {kMillisecond, 3600 * kSecond});
+    }
+    s.bit_rot = true;
+  }
+  set_client_timeouts(s);
   return s;
 }
 

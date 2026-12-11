@@ -11,8 +11,8 @@ rebuilds, and runs two independent detectors, then restores the source:
 A mutant that neither detector catches SURVIVES: a hole in the testing.
 
 This is a pass/fail check. The simulator column shows the first failing
-seed, which is not yet the planned time-to-find measurement
-(DESIGN.md section 8.1): no baselines, a single seed order, no timing.
+seed; it is not a time-to-find measurement (no baselines, a single seed
+order, no timing). That is bench/time_to_find.py (DESIGN.md section 8.1).
 
 Usage (from the repository root, after configuring the preset):
     python tools/mutation_check.py                          # all mutants, dev build, 200 seeds
@@ -59,14 +59,14 @@ MUTANTS = [
          "const Timestamp timestamp = now;"),
     ]),
     Mutant("L5", "key reuse with different parameters not detected", "src/core/ledger.cc", [
-        ("if (record.request != req) return", "if (false) return"),
+        ("  return a == b;", "  return a.key == b.key;"),
     ]),
     Mutant("L6", "replayed result not flagged as replayed", "src/core/ledger.cc", [
         ("replay.replayed = true;", "replay.replayed = false;"),
     ]),
     # ---- storage
     Mutant("S1", "commit acknowledges without fsync", "src/storage/durable_ledger.cc", [
-        ("  if (active_->sync() != IoStatus::kOk) return fail();\n", ""),
+        ("  IoStatus synced = active_->sync();", "  IoStatus synced = IoStatus::kOk;"),
     ]),
     Mutant("S2", "WAL CRC does not cover the header (length field)", "src/storage/wal.cc", [
         ("crc32c(std::span(out).subspan(start))", "crc32c(std::span(out).subspan(start + kWalHeaderSize))"),

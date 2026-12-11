@@ -12,7 +12,8 @@
 namespace ledger::server {
 
 // Client <-> server messages, one per datagram. Little-endian, encoded field
-// by field (DESIGN.md §8.2):
+// by field (DESIGN.md §8). gateway/ledger_gateway/protocol.py encodes the same
+// bytes independently; both test suites pin them:
 //
 //   request: | version u8 | type u8 | op_id u64 | attempt u32 | body |
 //            type 1 = create account:  id u64, currency u16, allow_negative u8
@@ -25,7 +26,7 @@ namespace ledger::server {
 // op_id and attempt are chosen by the client and echoed in the reply, so the
 // client can match replies to requests. They identify a *message*, not an
 // operation's effect: deduplication is by idempotency key, never by op_id or
-// attempt (planted bug B7 does the opposite).
+// attempt.
 inline constexpr std::uint8_t kProtocolVersion = 1;
 
 using RequestBody = std::variant<AccountSpec, TransferRequest>;

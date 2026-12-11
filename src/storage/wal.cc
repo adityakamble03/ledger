@@ -4,6 +4,7 @@
 #include <utility>
 
 #include "common/assert.h"
+#include "common/planted_bugs.h"
 #include "storage/bytes.h"
 #include "storage/crc32c.h"
 
@@ -117,13 +118,18 @@ std::optional<ParsedRecord> parse_record(std::span<const std::byte> data, std::s
 
 std::string segment_name(Lsn first_lsn) {
   char buf[64];
-  std::snprintf(buf, sizeof buf, "wal-%020llu", static_cast<unsigned long long>(first_lsn));
+  // Planted bug B4 (DESIGN.md §8.1): no zero-padding, so "wal-100" sorts
+  // before "wal-99".
+  std::snprintf(buf, sizeof buf, LEDGER_PLANTED(kUnpaddedSegmentNames) ? "wal-%llu" : "wal-%020llu",
+                static_cast<unsigned long long>(first_lsn));
   return buf;
 }
 
 std::optional<Lsn> parse_segment_name(std::string_view name) {
-  if (name.size() != kSegmentPrefix.size() + kSegmentDigits ||
-      name.substr(0, kSegmentPrefix.size()) != kSegmentPrefix) {
+  const bool size_ok = LEDGER_PLANTED(kUnpaddedSegmentNames)
+                           ? name.size() > kSegmentPrefix.size() && name.size() <= kSegmentPrefix.size() + kSegmentDigits
+                           : name.size() == kSegmentPrefix.size() + kSegmentDigits;
+  if (!size_ok || name.substr(0, kSegmentPrefix.size()) != kSegmentPrefix) {
     return std::nullopt;
   }
   Lsn value = 0;

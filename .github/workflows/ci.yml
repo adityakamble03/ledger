@@ -1,0 +1,66 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  # The POSIX and macOS code paths of SystemDisk, and the sanitizer preset,
+  # are built and tested only here.
+  posix:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-24.04, cxx: g++-14, preset: dev }
+          - { os: ubuntu-24.04, cxx: clang++-18, preset: dev }
+          - { os: ubuntu-24.04, cxx: g++-14, preset: asan }
+          - { os: macos-15, cxx: clang++, preset: dev }
+    runs-on: ${{ matrix.os }}
+    name: ${{ matrix.os }} ${{ matrix.cxx }} ${{ matrix.preset }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Ninja (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y ninja-build
+      - name: Install Ninja (macOS)
+        if: runner.os == 'macOS'
+        run: brew install ninja
+      - name: Configure
+        run: cmake --preset ${{ matrix.preset }} -DCMAKE_CXX_COMPILER=${{ matrix.cxx }}
+      - name: Build
+        run: cmake --build --preset ${{ matrix.preset }}
+      - name: Test
+        run: ctest --preset ${{ matrix.preset }}
+
+  # Production builds compile the planted bugs out (DESIGN.md §8.1).
+  no-planted-bugs:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y ninja-build
+      - run: cmake --preset release -DCMAKE_CXX_COMPILER=g++-14 -DLEDGER_PLANTED_BUGS=OFF
+      - run: cmake --build --preset release
+      - run: ctest --preset release
+
+  windows:
+    runs-on: windows-2025
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          install: >-
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-python
+      - run: cmake --preset dev
+      - run: cmake --build --preset dev
+      - run: ctest --preset dev

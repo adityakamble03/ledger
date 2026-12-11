@@ -23,6 +23,17 @@ TEST(SimulatorTest, SameSeedSameRun) {
   EXPECT_NE(a.digest, run_simulation(43).digest);
 }
 
+// The baselines that bench/time_to_find.py compares against must not report
+// failures of their own when no bug is planted.
+TEST(SimulatorTest, TheNoFaultAndUniformModesPassToo) {
+  for (const FaultMode mode : {FaultMode::kNone, FaultMode::kUniform}) {
+    for (std::uint64_t seed = 1; seed <= 30; ++seed) {
+      const RunResult r = run_simulation(seed, RunOptions{.faults = mode});
+      EXPECT_TRUE(r.passed()) << to_string(mode) << " faults:\n" << r.report;
+    }
+  }
+}
+
 // Runs many seeds. Every run must pass, and across them the runs must reach
 // every situation the simulator claims to test: a fault that never fires, or
 // a recovery path never taken, would make "all seeds pass" meaningless.

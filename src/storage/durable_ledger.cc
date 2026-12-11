@@ -4,6 +4,7 @@
 #include <utility>
 
 #include "common/assert.h"
+#include "common/planted_bugs.h"
 #include "core/invariants.h"
 #include "storage/snapshot.h"
 
@@ -97,7 +98,9 @@ DurableLedger::OpenResult DurableLedger::open(Disk& disk) {
   for (const std::string& name : names) {
     if (std::optional<Lsn> first = parse_segment_name(name)) segments.push_back(*first);
   }
-  std::sort(segments.begin(), segments.end());
+  // Planted bug B4: trust list()'s order, which is the order of the names.
+  // Correct only while names sort like numbers, which needs zero-padding.
+  if (!LEDGER_PLANTED(kUnpaddedSegmentNames)) std::sort(segments.begin(), segments.end());
   std::size_t first_relevant = 0;
   while (first_relevant + 1 < segments.size() && segments[first_relevant + 1] <= covered + 1) {
     ++first_relevant;
@@ -129,7 +132,9 @@ DurableLedger::OpenResult DurableLedger::open(Disk& disk) {
       std::optional<ParsedRecord> parsed = parse_record(data, offset);
       if (!parsed || parsed->record.lsn != expect) break;
       const WalRecord& record = parsed->record;
-      if (record.lsn > covered) {
+      // Planted bug B7 (held out, DESIGN.md §8.1): `>=` for `>`, so the last
+      // record the snapshot already reflects is applied a second time.
+      if (record.lsn > covered || (LEDGER_PLANTED(kReplayCoveredRecord) && record.lsn == covered)) {
         if (!replay(db->ledger_, record.command)) {
           return corrupt(name + ": replaying lsn " + std::to_string(record.lsn) +
                          " did not reproduce its original effect");
@@ -236,7 +241,12 @@ StoreStatus DurableLedger::commit() {
   if (failed_) return StoreStatus::kIoError;
   if (pending_.empty()) return StoreStatus::kOk;
   if (active_->write(active_size_, pending_) != IoStatus::kOk) return fail();
-  if (active_->sync() != IoStatus::kOk) return fail();
+  IoStatus synced = active_->sync();
+  // Planted bug B3 (DESIGN.md §8.1), "fsyncgate": retry a failed fsync and
+  // trust the retry. After a failed fsync the kernel may already have dropped
+  // the dirty pages; the retry then succeeds with nothing to write.
+  if (synced != IoStatus::kOk && LEDGER_PLANTED(kRetryFailedSync)) synced = active_->sync();
+  if (synced != IoStatus::kOk) return fail();
   active_size_ += pending_.size();
   pending_.clear();
   durable_lsn_ = last_lsn_;

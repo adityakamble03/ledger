@@ -12,6 +12,7 @@ endif()
 
 option(LEDGER_BUILD_TESTS "Build the unit tests" ON)
 option(LEDGER_WERROR "Treat compiler warnings as errors" OFF)
+option(LEDGER_PLANTED_BUGS "Compile in the planted bugs used to measure bug finding (all off at run time)" ON)
 option(LEDGER_SANITIZE "Build with AddressSanitizer + UndefinedBehaviorSanitizer (GCC/Clang, Linux/macOS)" OFF)
 
 # Warning flags, applied only to our own targets (never to third-party code).
@@ -32,6 +33,10 @@ endif()
 # older one, and from Git Bash a test binary then fails to start (exit 127).
 if(MINGW)
   add_link_options(-static)
+endif()
+
+if(LEDGER_PLANTED_BUGS)
+  add_compile_definitions(LEDGER_PLANTED_BUGS)
 endif()
 
 if(LEDGER_SANITIZE)

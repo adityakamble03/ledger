@@ -11,11 +11,13 @@ set(BUILD_GMOCK OFF CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(googletest)
 
 add_executable(ledger_tests
+  common/planted_bugs_test.cc
   core/ledger_test.cc
   core/invariants_test.cc
   core/ledger_property_test.cc
   env/random_test.cc
   env/system_disk_test.cc
+  env/system_network_test.cc
   server/protocol_test.cc
   server/server_test.cc
   sim/sim_clock_test.cc
@@ -23,12 +25,14 @@ add_executable(ledger_tests
   sim/sim_network_test.cc
   simulator/checker_test.cc
   simulator/simulator_test.cc
+  simulator/swarm_test.cc
   storage/crc32c_test.cc
   storage/wal_test.cc
   storage/snapshot_test.cc
   storage/durable_ledger_test.cc
   storage/crash_test.cc
-  support/no_crash_dialogs.cc)
+  support/no_crash_dialogs.cc
+  support/planted_bug_from_env.cc)
 target_link_libraries(ledger_tests PRIVATE
   ledger_core ledger_env ledger_storage ledger_server ledger_sim_env ledger_simulator
   ledger_warnings GTest::gtest_main)
@@ -49,6 +53,14 @@ if(Python3_Interpreter_FOUND)
            COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/tools/check_determinism.py
                    ${PROJECT_SOURCE_DIR}/src)
   set_tests_properties(determinism_lint PROPERTIES TIMEOUT 60)
+
+  # The Python gateway (DESIGN.md §9): its unit tests, and end-to-end tests
+  # against this build's ledger_server and ledger_dump.
+  add_test(NAME gateway_tests
+           COMMAND Python3::Interpreter -m unittest discover -s tests -t .
+           WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/gateway)
+  set_tests_properties(gateway_tests PROPERTIES TIMEOUT 120
+    ENVIRONMENT "LEDGER_SERVER=$<TARGET_FILE:ledger_server_main>;LEDGER_DUMP=$<TARGET_FILE:ledger_dump>")
 else()
-  message(WARNING "Python 3 not found: the determinism_lint test is disabled")
+  message(WARNING "Python 3 not found: the determinism_lint and gateway_tests tests are disabled")
 endif()

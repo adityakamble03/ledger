@@ -26,8 +26,8 @@ const Request kTransfer{
     .body = TransferRequest{.key = {.hi = 0x1111111111111111, .lo = 0x2222222222222222},
                             .debit_account = 5, .credit_account = 6, .amount = 100, .currency = 840}};
 
-// Pins the wire format byte for byte: the Python gateway (planned) will encode
-// the same bytes independently, and this is the reference.
+// Pins the wire format byte for byte. The Python gateway encodes the same
+// bytes independently, and gateway/tests/test_protocol.py pins the same hex.
 TEST(ProtocolTest, TransferRequestEncodingIsPinned) {
   EXPECT_EQ(hex(encode(kTransfer)),
             "01"                  // version

@@ -3,3 +3,4 @@ build/
 .vs/
 CMakeUserPresets.json
 __pycache__/
+bench/results/raw/

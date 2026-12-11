@@ -43,7 +43,17 @@ struct Swarm {
   server::ServerConfig server{};
 };
 
-Swarm choose_swarm(Random& rng);
+// Which faults a run injects. The workload and server settings are drawn the
+// same way in every mode, so one seed gives the same workload in each.
+enum class FaultMode : std::uint8_t {
+  kSwarm,    // each seed chooses which faults are on, and how often (the default)
+  kUniform,  // every fault on in every seed, at rates drawn from the swarm's nonzero choices
+  kNone,     // no faults: no crashes, disk errors, clock jumps or bit rot; a perfect,
+             // fast network (the final power loss that checks D1 still happens)
+};
+
+Swarm choose_swarm(Random& rng, FaultMode mode = FaultMode::kSwarm);
+const char* to_string(FaultMode mode);
 std::string describe(const Swarm& swarm);
 
 }  // namespace ledger::simulator

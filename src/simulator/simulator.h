@@ -15,12 +15,13 @@ namespace ledger::simulator {
 struct RunOptions {
   bool echo_trace = false;     // print every event as it happens
   std::size_t trace_tail = 80;  // events shown in a failure report
+  FaultMode faults = FaultMode::kSwarm;
 };
 
 // Counters for one run: what actually happened, so tests can assert that the
 // runs reach the situations they claim to test.
 struct RunStats {
-  std::uint64_t events = 0;
+  std::uint64_t events = 0;  // until the run ended or failed
   Nanos sim_time = 0;
   std::uint64_t operations = 0;  // completed by clients
   std::uint64_t retries = 0;

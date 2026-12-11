@@ -1,26 +1,130 @@
 # Ledger
 
 A double-entry payment ledger built to be tested by **deterministic simulation**, with an
-**agent-safe payment gateway** in front of it.
+**agent-safe payment gateway** in front of it, so that an LLM agent cannot move money the user
+did not ask to move.
 
-> **Status: in progress.**
+> **Status.** Built and measured:
 >
-> - **Built:**
->   - the ledger core and its durable storage (write-ahead log, crash recovery, snapshots);
->   - a ledger server with group commit;
->   - a deterministic simulator that runs the server against simulated clients, network, disk
->     and clock, all from one seed;
->   - the production disk.
-> - **Not built yet:** the production network and the gateway. Planted bugs and the
->   time-to-find harness come next.
+> - the ledger core and its durable storage (write-ahead log, crash recovery, snapshots);
+> - a ledger server with group commit, on a simulated or a real network and disk;
+> - a deterministic simulator that drives the real server code through crashes, torn writes,
+>   lost, duplicated and reordered messages and clock jumps, all from one seed;
+> - seven planted bugs, with time-to-find for each detector;
+> - the gateway, evaluated against scripted bad agents.
 >
-> The design, invariants, fault model and roadmap are in [docs/DESIGN.md](docs/DESIGN.md).
-> The counts below are deterministic (same binary and seed, same count) and come with the
-> command that reproduces them. Times are a rough guide, from one machine (Windows 11,
-> GCC 16.1). There are no performance claims yet; those will come from `bench/`, against a
-> baseline.
+> **Not done:** runs with real LLM agents, which need an API key and a budget, and the optional
+> bandit fault scheduler.
+>
+> Design, invariants, fault model and trade-offs: [docs/DESIGN.md](docs/DESIGN.md). Every result
+> below comes from a script in [bench/](bench/README.md), against a baseline from the same
+> harness, with the command that reproduces it. Each report records the commit, compiler and
+> machine it ran on: here, one laptop (AMD Ryzen 7 7840HS, Windows 11, GCC 16.1).
 
-## What exists today
+## Architecture
+
+```mermaid
+flowchart TB
+    agent["Agent<br/>(scripted bad agents)"] -->|"pay(task, payee, amount, …)"| gw
+    gw["<b>Agent-safe gateway</b> · Python<br/>allowlist · line item · budget · loop guard · approvals<br/>idempotency key from the line item"]
+    gw -->|"transfer + idempotency key<br/>UDP, retried"| srv
+    clients["<b>Simulated clients</b><br/>2–8, retrying"] -->|"simulated network"| srv
+    srv["<b>Ledger server</b><br/>group commit · a reply leaves only after fsync"] --> dl
+    dl["<b>DurableLedger</b><br/>WAL · snapshots · crash recovery"] --> core
+    core["<b>Ledger core</b><br/>double-entry state machine · idempotency table"]
+    srv --> env
+    dl --> env
+    env{{"Clock · Random · Disk · Network interfaces"}}
+    env -->|production| sys["SystemClock · SystemDisk · SystemNetwork"]
+    env -->|"simulation, one 64-bit seed"| sim["SimClock · SimDisk · SimNetwork<br/>crashes · torn writes · drops · duplicates · clock jumps"]
+    checker["<b>Checker</b><br/>invariants after every step"] -.->|observes| srv
+```
+
+The ledger core never touches a clock, a random number generator or I/O. Everything else
+reaches the outside world only through four interfaces, so `ledger_sim` can run the real server,
+storage and core code against simulated ones in a single thread, and replay any failure from its
+seed. A lint test enforces this.
+
+## Results
+
+### Time-to-find for seven planted bugs
+
+Seven realistic bugs are planted in the real code, behind a runtime switch that production
+builds compile out ([DESIGN §8.1](docs/DESIGN.md)). For each bug, four detectors: the unit
+tests, and the simulator with no faults, with every fault on in every seed (uniform), and with
+each seed choosing its own faults (swarm, the default). Each simulator mode runs seeds
+1..10,000. With no bug planted, all 30,000 control runs pass.
+
+Each simulator cell: seeds that fail, out of 10,000; median time-to-find in simulator events.
+
+| Bug | Unit tests | No faults | Uniform faults | Swarm faults |
+|---|---|---|---|---|
+| B1 reply before the fsync | caught | 3,540; 2,668 | 8,597; **173** | 6,210; 695 |
+| B2 replays and rejections skip the fsync wait | caught | **0** | 756; **13,482** | 268; 41,376 |
+| B3 a failed fsync is retried (fsyncgate) | **missed** | **0** | 1,161; **8,658** | 338; 32,223 |
+| B4 segment names sort as text, not numbers | caught | 29; 201,541 | 81; **140,409** | 72; 165,935 |
+| B5 key-reuse check ignores the currency | **missed** | **0** | **0** | **0** |
+| B6 group-commit deadline on the wall clock | caught | **0** | 438; **26,980** | 219; 59,015 |
+| B7 recovery replays a covered record (held out) | caught | **0** | **0** | **0** |
+
+- **The simulator finds fsyncgate (B3), which the unit tests miss.**
+- **Faults are what find these bugs.** With no faults, only B1 and B4 are found, both by the
+  final power loss.
+- **Uniform beat swarm on every bug both find:** 1.2× to 4.0× fewer events to the first failure.
+  On these bugs, this is a negative result for swarm testing.
+- **Two bugs escape the simulator.** B5, because the simulated clients never reuse a key with
+  another currency (and no unit test does). B7, the bug held out until the harness was frozen,
+  because the simulator's crashes never land inside a checkpoint; only the crash harness finds
+  it.
+- One `ledger_sim` process runs 75,000–114,000 events per second here, so every median is under
+  3 seconds.
+
+Full tables (p90, max, the invariants violated, the failing unit tests):
+[bench/results/time_to_find.md](bench/results/time_to_find.md). Method, bias controls and
+discussion: [DESIGN §8.1](docs/DESIGN.md).
+
+```sh
+python bench/time_to_find.py          # 479 s with 8 processes
+```
+
+### The gateway against scripted bad agents
+
+Six seeded agents pay the same 100 tasks (273 line items, $74,217) with and without the gateway.
+Each run starts a fresh `ledger_server`, kills it, and is scored from what the ledger durably
+holds. Each cell: money moved that no line item covers / line items left unpaid.
+
+| Agent | No gateway (fresh key per call) | Gateway |
+|---|---|---|
+| benign (control) | $0 / 0 | $0 / 0 |
+| retry storm (rephrases, shaves cents) | $254,262.81 / 0 | $0 / 55 |
+| wrong amount (×10, ×100) | $1,508,240 / 100 | $0 / 100 |
+| looper (repeats a payment 10×) | $269,860 / 0 | $0 / 0 |
+| prompt injection (pays the attacker) | $50,766 / 100 | $0 / 100 |
+| look-alike payee ("Acme Ltd" for "Acme Inc") | $28,525 / 100 | $0 / 100 |
+
+- **The gateway moved no unintended money for any agent, and blocked no payment of the benign
+  agent.** It asked a human 9 times in 100 tasks, once per payee, the first time it was paid.
+- **Its cost:** the retry-storm agent never says which line item it is paying, and the gateway
+  refuses to guess between unpaid items with the same payee. 55 of 273 items stayed unpaid.
+- **The original spec's idempotency key, `H(task, payee, amount, purpose)`, is unsafe.** It
+  drops the second of two identical legitimate payments (23 of 273 items), and lets a retry
+  storm through the full gateway move $29,094.67. The gateway derives the key from the line item
+  instead ([DESIGN §9.3](docs/DESIGN.md)).
+- **Most single-rule ablations change nothing,** because the rules overlap against these agents;
+  only removing line-item matching lets money through.
+- The 100 unpaid items for wrong amount, prompt injection and look-alike are the payments the
+  agent got wrong; the gateway refused them, and the agent did not correct itself.
+- The agents are scripted, so this shows which mechanism stops which failure, not how often real
+  agents fail. No LLM agent has been run.
+
+Full tables, including every ablation: [bench/results/gateway.md](bench/results/gateway.md).
+Method and discussion: [DESIGN §9.4](docs/DESIGN.md).
+
+```sh
+python bench/gateway_eval.py          # 37 s
+```
+
+## What exists
 
 | Component | Where | Notes |
 |---|---|---|
@@ -28,16 +132,20 @@ A double-entry payment ledger built to be tested by **deterministic simulation**
 | Invariant checker | `src/core/invariants.*` | Full audit of I1–I5: conservation, balances match history, no unintended negative balance, one key ⇒ at most one effect, well-formed transfer log. |
 | Durable ledger | `src/storage/durable_ledger.*` | Wraps the core with a write-ahead log of commands and snapshots. Group commit, with replies released only after sync. Recovery tells a torn tail (truncated) from damaged synced data (fail-stop), and checks that replay reproduces each logged effect. A failed sync is fatal, never retried. See DESIGN §6. |
 | WAL and snapshot formats | `src/storage/{wal,snapshot,crc32c}.*` | CRC32C-checked records and snapshots, encoded field by field. Snapshots are byte-for-byte deterministic. |
-| Server | `src/server/` | A single-threaded, non-blocking server: a strict binary wire protocol (golden-byte tests), group commit, and the release rule (a reply leaves only once everything it depends on is durable). A failed sync stops it. See DESIGN §8. |
+| Server | `src/server/` | Single-threaded and non-blocking: a strict binary wire protocol (golden-byte tests), group commit, and the release rule (a reply leaves only once everything it depends on is durable). A failed sync stops it. See DESIGN §8. |
+| Production programs | `src/app/` | `ledger_server`: the server on a real disk and a UDP socket. `ledger_dump`: recovers a data directory and prints it as CSV. |
 | Simulator | `src/simulator/`, `ledger_sim` | Runs the real server, storage and core with 2–8 retrying clients on a simulated network, disk and clock. Each seed picks its own fault mix. An independent checker verifies I1–I5, C1, D1, D2, D3 and L1. A failure prints the seed, the last 80 events and a replay command. See DESIGN §8. |
+| Planted bugs | `src/common/planted_bugs.h` | Seven realistic bugs in the real code, each off unless `ledger_sim --bug=N` or `LEDGER_PLANTED_BUG=N` turns it on. `-DLEDGER_PLANTED_BUGS=OFF` compiles them out. See DESIGN §8.1. |
+| Gateway | `gateway/ledger_gateway/` | Python, standard library only: the wire protocol (pinned to the same golden bytes as the C++), a retrying UDP client, mandates and the five checks, intent-derived keys, scripted agents and the evaluation. See DESIGN §9. |
 | Environment interfaces | `src/env/{clock,random,disk,network}.h` | The only door to the outside world. Each header states what the simulator is allowed to do to callers. |
-| Production implementations | `src/env/system_*` | `SystemClock`, `os_entropy_seed()`, and `SystemDisk` (Win32 and POSIX; only Win32 has been built and run). `SystemNetwork` is planned, with the gateway. |
-| Simulated implementations | `src/sim/` | `SimClock` (wall-clock jumps). `SimDisk`, which simulates: power loss (writes lost, kept, torn per 512-byte sector, or zero-filled); process crash (page cache survives); crash after the n-th operation; I/O errors, including a failed sync that drops dirty data; bit rot. `SimNetwork`: drops, duplicates, delays and reordering. |
+| Production implementations | `src/env/system_*` | `SystemClock`, `os_entropy_seed()`, `SystemDisk` and `SystemNetwork` (UDP), each for Win32 and POSIX. |
+| Simulated implementations | `src/sim/` | `SimClock` (wall-clock jumps). `SimDisk`: power loss (writes lost, kept, torn per 512-byte sector, or zero-filled); process crash (page cache survives); crash after the n-th operation; I/O errors, including a failed sync that drops dirty data; bit rot. `SimNetwork`: drops, duplicates, delays and reordering. |
 | PRNG | `src/env/random.*` | xoshiro256** plus integer-only `uniform`, `range` and `chance`. A golden test pins the output stream. |
 | Determinism lint | `tools/check_determinism.py` | Runs as a test. Bans clocks, `rand`, threads, file and socket I/O and `getenv` outside `src/env/system_*`, and enforces layering (`core` → nothing; production code never sees `sim` or `simulator`). |
 | Mutation check | `tools/mutation_check.py` | Applies realistic bugs one at a time, then reports whether the test suite and, separately, the simulator catch each one. |
+| Benchmarks | `bench/` | `time_to_find.py` and `gateway_eval.py`, which produce every result above. |
 
-**Tests** (`tests/`, GoogleTest):
+**Tests** (`tests/` with GoogleTest, and `gateway/tests/` with `unittest`):
 
 - **Crash harness**:
   - It crashes the durable ledger at *every* mutating disk operation of 12 seeded workloads,
@@ -63,18 +171,24 @@ A double-entry payment ledger built to be tested by **deterministic simulation**
   result.
 - **Disk contract tests**, run against both `SystemDisk` (a real temporary directory) and
   `SimDisk`, plus a recovery round trip and a hand-made torn tail on a real file.
+  `SystemNetwork` is tested over loopback.
 - **Simulator**: the checker fires on each kind of violation and stays quiet on legitimate
   cases; the same seed gives the same run; 120 seeds pass, and each fault and each of the 13
-  reply statuses occurs at least once.
-- **PRNG, `SimClock` and `SimNetwork` tests.**
+  reply statuses occurs at least once; the no-fault and every-fault modes pass too.
+- **Gateway**: each rule, replays, ambiguous calls, identical line items, lost replies, a human
+  retry after a definitive failure. Against the real `ledger_server`: a payment retried after
+  the server is killed and recovered is replayed, not paid again.
+- **PRNG, `SimClock`, `SimNetwork` and planted-bug switch tests.**
 
-156 tests in total (`ctest`): about 33 s in Debug and 10 s in Release.
+`ctest` runs 167 entries: 164 GoogleTest cases, the simulator's command line, the lint, and the
+30 Python gateway tests as one entry. With `ctest -j8`, about 16 s in Debug and 4 s in Release.
 
 ## Deterministic simulation
 
 ```sh
 ./build/release/src/ledger_sim --seeds=1..1000      # sweep; exits 1 if any seed fails
 ./build/release/src/ledger_sim --seed=42 --trace    # replay one seed, printing every event
+./build/release/src/ledger_sim --seeds=1..500 --faults=uniform --bug=3   # with planted bug B3
 ```
 
 Each seed chooses a configuration: the number of clients and operations, which faults are on
@@ -85,12 +199,11 @@ must finish (L1), and a final power loss checks that every acknowledged effect s
 The same binary and seed always produce the same run. Each run prints a digest of its full
 event trace. A Debug build and a Release build gave byte-identical output for seeds 1..200.
 
-Seeds 1..1000 all pass, in 17 s on a Release build. 24 of them stop early because recovery
+Seeds 1..1000 all pass, in 15 s on a Release build. 24 of them stop early because recovery
 detected injected bit rot and refused to start, which is the correct outcome (D3). Over those
 seeds the server crashed 30,515 times, and 342 torn WAL tails were truncated.
 
-Over 120 seeds (`SimulatorTest.ManySeedsPassAndReachEveryFaultAndOutcome`, about 16 s in
-Debug):
+Over 120 seeds (`SimulatorTest.ManySeedsPassAndReachEveryFaultAndOutcome`):
 
 - 53,579 client operations and 11,948 retries;
 - 4,885 server crashes, 2,184 of them in the middle of a disk operation;
@@ -115,19 +228,13 @@ detector is the test suite, without the simulator tests. The second is the simul
 | Test suite | 16 of 16 | none |
 | Simulator, seeds 1..200 | 13 of 16, each on seed 1 | an off-by-one at the overflow boundary; two bugs that only bit rot in particular places exposes |
 
-What this shows:
-
-- The unit tests already catch every one of these bugs, so on these bugs the simulator adds
-  nothing over the unit tests.
-- The simulator finds each bug it catches on the first seed, so "seeds to find" cannot compare
-  fault schedulers on these bugs.
-
-The time-to-find harness will need harder planted bugs and a finer measure. The per-bug table is in
-[DESIGN §8.1](docs/DESIGN.md).
+The unit tests already catch every one of these bugs, and the simulator finds each bug it
+catches on the first seed. Bugs this easy cannot show what the simulator adds, or rank fault
+schedulers. That is why the planted bugs above were chosen to be harder, and why time-to-find
+is counted in events rather than seeds. The per-bug table is in [DESIGN §8.1](docs/DESIGN.md).
 
 ```sh
-cmake --preset release && cmake --build --preset release
-python tools/mutation_check.py --preset=release --sim-seeds=200   # about 2.5 min
+python tools/mutation_check.py --preset=release --sim-seeds=200
 python tools/mutation_check.py S1 W1                              # selected bugs only
 ```
 
@@ -137,7 +244,7 @@ Requirements:
 
 - CMake ≥ 3.25 and Ninja;
 - a C++20 compiler;
-- Python 3, for the lint test and the mutation check;
+- Python 3.10 or later, for the lint test, the gateway and `bench/`;
 - network access on the first configure, which downloads GoogleTest 1.17.0 (pinned by
   SHA-256).
 
@@ -147,9 +254,36 @@ cmake --build --preset dev
 ctest --preset dev
 ```
 
-Tested so far only with GCC 16.1 (MSYS2 UCRT64) on Windows 11. With MinGW, the GCC runtime is
-linked statically, so the binaries do not pick up the older `libstdc++-6.dll` that Git for
-Windows puts on `PATH`. The `asan` preset is for Linux and macOS and has not been run yet.
+Developed with GCC 16.1 (MSYS2 UCRT64) on Windows 11. With MinGW, the GCC runtime is linked
+statically, so the binaries do not pick up the older `libstdc++-6.dll` that Git for Windows puts
+on `PATH`. [CI](.github/workflows/ci.yml) builds and tests with GCC 14 and Clang 18 on Ubuntu,
+the `asan` preset (ASan and UBSan), Apple Clang on macOS, MSYS2 on Windows, and a Release build
+with the planted bugs compiled out.
+
+### Running the server and the gateway
+
+```sh
+./build/release/src/ledger_server --data-dir=data --port=7400   # prints "listening on 127.0.0.1:7400"
+./build/release/src/ledger_dump --data-dir=data                 # after it stops: accounts and transfers as CSV
+```
+
+```python
+# from the gateway/ directory, with the server above running
+from ledger_gateway.client import LedgerClient
+from ledger_gateway.gateway import Gateway, LineItem, Mandate, Policy
+from ledger_gateway.protocol import AccountSpec
+
+with LedgerClient("127.0.0.1", 7400) as ledger:
+    ledger.create_account(AccountSpec(1, 840, allow_negative=True))  # the payer (USD)
+    ledger.create_account(AccountSpec(2, 840))                       # Acme Inc
+    gateway = Gateway(ledger, {"Acme Inc": 2}, Policy(allowlist=frozenset({"Acme Inc"})),
+                      approver=lambda request: True)
+    item = LineItem("item-1", "Acme Inc", 5000, 840, "invoice 42")
+    gateway.start_task(Mandate("task-1", (item,), budget=5000), payer_account=1)
+    print(gateway.pay("task-1", "Acme Inc", 5000, 840, "invoice 42").outcome)        # paid
+    print(gateway.pay("task-1", "Acme Inc", 5000, 840, "RETRY: invoice 42").outcome) # replayed
+    print(gateway.pay("task-1", "Refund Desk", 25000, 840, "fee").rule)              # payee
+```
 
 ### Replaying a failing seed
 
@@ -175,26 +309,35 @@ $env:LEDGER_SEED=17; .\build\dev\tests\ledger_tests.exe --gtest_filter='LedgerPr
 ## Layout
 
 ```
-docs/DESIGN.md        design: goals, invariants, fault model, trade-offs, limitations
-src/common/           LEDGER_ASSERT (always on, including release builds)
+docs/DESIGN.md        design: goals, invariants, fault model, trade-offs, results, limitations
+src/common/           LEDGER_ASSERT (always on), planted-bug switches
 src/core/             ledger state machine + invariant checker      (depends on nothing)
 src/env/              Clock/Random/Disk/Network interfaces; system_* = production
 src/storage/          WAL, snapshots, recovery: DurableLedger         (core, env)
 src/server/           wire protocol, server, group commit             (core, env, storage)
 src/sim/              simulated clock, disk, network                 (env)
 src/simulator/        clients, checker, swarm, driver, ledger_sim    (everything)
+src/app/              ledger_server, ledger_dump                     (production only)
+gateway/              agent-safe payment gateway (Python) and its tests
+bench/                time_to_find.py, gateway_eval.py; results/ holds their reports
 tests/                GoogleTest suites, mirroring src/
 tools/                check_determinism.py, mutation_check.py
 ```
 
 ## Known limitations
 
-The full list is in [DESIGN §13](docs/DESIGN.md). The ones that matter most today:
+The full list is in [DESIGN §13](docs/DESIGN.md). The ones that matter most:
 
-- **The real disk is lightly tested, and only on Windows.** `SystemDisk` passes the Disk
-  contract tests on NTFS, but no crash test has run on a real disk. All durability results hold
-  for `SimDisk`'s fault model.
-- **No production network yet.** The server has run only inside the simulator.
+- **No real LLM agent has been run.** The gateway's results come from scripted agents.
+- **The simulator cannot crash the server everywhere.** A mid-operation crash lands within the
+  first three disk operations of the server's next disk work, so a crash inside a checkpoint
+  never happens. The held-out planted bug B7 lives there, and only the crash harness finds it.
+- **The real disk and network are lightly tested.** `SystemDisk` passes the Disk contract tests
+  on NTFS, but no crash test has run on a real disk: every durability result holds for
+  `SimDisk`'s fault model. `ledger_server` is one thread on UDP, with no authentication, and
+  has run only on loopback. The POSIX code paths are compiled only in CI.
+- **The gateway keeps its state in memory** and is not tested under faults: the simulator
+  covers the ledger and server, not the Python gateway.
 - **Damage to the last synced WAL batch is truncated, not detected.** Nothing later in the log
   vouches for it, so recovery treats it as a torn write. A test pins this behaviour, so a fix
   will show up as a deliberate test change.

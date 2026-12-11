@@ -3,6 +3,7 @@
 #include <utility>
 
 #include "common/assert.h"
+#include "common/planted_bugs.h"
 
 namespace ledger::server {
 
@@ -24,7 +25,7 @@ void Server::poll() {
   LEDGER_ASSERT(!failed_);
   while (std::optional<Message> message = network_.receive(config_.node)) handle(*message);
   if (!waiting_.empty() &&
-      (waiting_.size() >= config_.max_batch || clock_.monotonic_ns() >= batch_deadline_)) {
+      (waiting_.size() >= config_.max_batch || commit_clock() >= batch_deadline_)) {
     commit();
   }
   if (failed_) return;
@@ -44,6 +45,7 @@ void Server::handle(const Message& message) {
     return;
   }
   ++stats_.requests;
+  const storage::Lsn logged_before = store_->last_lsn();
   Reply reply{.op_id = request->op_id, .attempt = request->attempt};
   if (const auto* spec = std::get_if<AccountSpec>(&request->body)) {
     reply.kind = ReplyKind::kCreateAccount;
@@ -58,6 +60,14 @@ void Server::handle(const Message& message) {
     reply.replayed = result.replayed;
   }
 
+  // Planted bug B2 (DESIGN.md §8.1): "a reply that wrote nothing has nothing
+  // to wait for". But a replay, or a rejection, can report state that is still
+  // in the unsynced batch.
+  if (LEDGER_PLANTED(kOnlyLoggedRepliesWait) && store_->last_lsn() == logged_before) {
+    send(message.from, reply);
+    return;
+  }
+
   // The release rule: this reply may depend on anything logged so far, even
   // if it logged nothing itself (a replay of a transfer still in the unsynced
   // batch, for example). So it waits for everything logged so far.
@@ -66,8 +76,18 @@ void Server::handle(const Message& message) {
     send(message.from, reply);
     return;
   }
-  if (waiting_.empty()) batch_deadline_ = clock_.monotonic_ns() + config_.commit_interval;
-  waiting_.push_back(Waiting{.to = message.from, .reply = reply, .wait_lsn = wait_lsn});
+  // Planted bug B1: acknowledge at once and make the write durable later.
+  const bool sent_early = LEDGER_PLANTED(kAckBeforeSync);
+  if (sent_early) send(message.from, reply);
+  if (waiting_.empty()) batch_deadline_ = commit_clock() + config_.commit_interval;
+  waiting_.push_back(Waiting{.to = message.from, .reply = reply, .wait_lsn = wait_lsn, .sent = sent_early});
+}
+
+// The group-commit deadline runs on the monotonic clock. Planted bug B6 puts it
+// on the wall clock, which can jump: backwards, and the commit waits until the
+// wall clock catches up; forwards, and the deadline and the real time disagree.
+Nanos Server::commit_clock() const {
+  return LEDGER_PLANTED(kWallClockCommitDeadline) ? clock_.realtime_ns() : clock_.monotonic_ns();
 }
 
 void Server::send(NodeId to, const Reply& reply) {
@@ -83,7 +103,7 @@ void Server::commit() {
 void Server::release() {
   std::size_t released = 0;
   while (released < waiting_.size() && waiting_[released].wait_lsn <= store_->durable_lsn()) {
-    send(waiting_[released].to, waiting_[released].reply);
+    if (!waiting_[released].sent) send(waiting_[released].to, waiting_[released].reply);
     ++released;
   }
   waiting_.erase(waiting_.begin(), waiting_.begin() + static_cast<std::ptrdiff_t>(released));

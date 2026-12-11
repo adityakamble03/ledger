@@ -4,9 +4,22 @@
 #include <limits>
 
 #include "common/assert.h"
+#include "common/planted_bugs.h"
 
 namespace ledger {
 namespace {
+
+// Is `b` the request stored under its key? Planted bug B5 (DESIGN.md §8.1)
+// compares every field but the currency, the way a hand-written comparison or
+// a request fingerprint does once a field is added and the comparison is not
+// updated.
+bool same_request(const TransferRequest& a, const TransferRequest& b) {
+  if (LEDGER_PLANTED(kKeyReuseIgnoresCurrency)) {
+    return a.key == b.key && a.debit_account == b.debit_account && a.credit_account == b.credit_account &&
+           a.amount == b.amount;
+  }
+  return a == b;
+}
 
 constexpr Amount kMaxAmount = std::numeric_limits<Amount>::max();
 
@@ -39,7 +52,7 @@ TransferResult Ledger::transfer(const TransferRequest& req, Timestamp now) noexc
   // Step 6: idempotency.
   if (auto it = state_.idempotency.find(req.key); it != state_.idempotency.end()) {
     const IdempotencyRecord& record = it->second;
-    if (record.request != req) return TransferResult{.status = Status::kIdempotencyKeyReused};
+    if (!same_request(record.request, req)) return TransferResult{.status = Status::kIdempotencyKeyReused};
     TransferResult replay = record.result;
     replay.replayed = true;
     return replay;

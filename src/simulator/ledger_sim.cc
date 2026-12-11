@@ -3,6 +3,9 @@
 //   ledger_sim --seed=17            one seed, with a one-line summary
 //   ledger_sim --seed=17 --trace    the same run, printing every event
 //   ledger_sim --seeds=1..1000      many seeds; prints only failures and a summary
+//   ledger_sim --seeds=1..1000 --bug=3 --faults=uniform --csv
+//                                   planted bug B3, every fault on; one CSV line per
+//                                   seed (bench/time_to_find.py reads these)
 //
 // Exit status: 0 if every seed passed, 1 if any failed, 2 on a usage error.
 #include <charconv>
@@ -11,6 +14,7 @@
 #include <string>
 #include <string_view>
 
+#include "common/planted_bugs.h"
 #include "simulator/simulator.h"
 #include "simulator/trace.h"
 
@@ -21,11 +25,16 @@ using ledger::simulator::RunStats;
 
 constexpr const char* kUsage =
     "usage: ledger_sim (--seed=N | --seeds=A..B) [--trace] [--verbose] [--stop-on-failure]\n"
+    "                  [--faults=swarm|uniform|none] [--bug=N] [--csv]\n"
     "  --seed=N           run seed N\n"
     "  --seeds=A..B       run seeds A through B\n"
     "  --trace            print every event (single seed only)\n"
     "  --verbose          print a summary line for every seed\n"
-    "  --stop-on-failure  stop at the first failing seed\n";
+    "  --stop-on-failure  stop at the first failing seed\n"
+    "  --faults=MODE      swarm (default): each seed picks its faults; uniform: every\n"
+    "                     fault on in every seed; none: no faults\n"
+    "  --bug=N            turn on planted bug BN, 1..7 (DESIGN.md section 8.1)\n"
+    "  --csv              one line per seed: seed,faults,bug,result,invariant,events,sim_ns\n";
 
 bool parse_u64(std::string_view s, std::uint64_t& out) {
   const auto [end, error] = std::from_chars(s.data(), s.data() + s.size(), out);
@@ -58,6 +67,8 @@ int main(int argc, char** argv) {
   ledger::simulator::RunOptions options;
   bool verbose = false;
   bool stop_on_failure = false;
+  bool csv = false;
+  std::uint64_t bug = 0;
   for (int i = 1; i < argc; ++i) {
     const std::string_view arg = argv[i];
     if (arg.starts_with("--seed=")) {
@@ -78,12 +89,34 @@ int main(int argc, char** argv) {
       verbose = true;
     } else if (arg == "--stop-on-failure") {
       stop_on_failure = true;
+    } else if (arg == "--csv") {
+      csv = true;
+    } else if (arg.starts_with("--faults=")) {
+      const std::string_view mode = arg.substr(9);
+      if (mode == "swarm") {
+        options.faults = ledger::simulator::FaultMode::kSwarm;
+      } else if (mode == "uniform") {
+        options.faults = ledger::simulator::FaultMode::kUniform;
+      } else if (mode == "none") {
+        options.faults = ledger::simulator::FaultMode::kNone;
+      } else {
+        return std::fputs(kUsage, stderr), 2;
+      }
+    } else if (arg.starts_with("--bug=")) {
+      namespace planted = ledger::planted;
+      if (!parse_u64(arg.substr(6), bug) || bug < planted::kFirstBug || bug > planted::kLastBug) {
+        return std::fputs(kUsage, stderr), 2;
+      }
+      if (!planted::kCompiledIn) {
+        return std::fputs("ledger_sim: built with LEDGER_PLANTED_BUGS=OFF; --bug is unavailable\n", stderr), 2;
+      }
+      planted::activate(static_cast<planted::Bug>(bug));
     } else {
       return std::fputs(kUsage, stderr), 2;
     }
   }
   if (!have_seeds || (options.echo_trace && first != last)) return std::fputs(kUsage, stderr), 2;
-  if (first == last) verbose = true;
+  if (first == last && !csv) verbose = true;
 
   std::uint64_t passed = 0;
   std::uint64_t failed = 0;
@@ -91,8 +124,16 @@ int main(int argc, char** argv) {
   RunStats total;
   for (std::uint64_t seed = first;; ++seed) {
     const RunResult r = ledger::simulator::run_simulation(seed, options);
-    if (verbose || !r.passed()) std::printf("%s\n", summary_line(r).c_str());
-    if (!r.passed()) std::printf("%s\n", r.report.c_str());
+    if (csv) {
+      std::printf("%llu,%s,%llu,%s,%s,%llu,%lld\n", static_cast<unsigned long long>(seed),
+                  ledger::simulator::to_string(options.faults), static_cast<unsigned long long>(bug),
+                  r.passed() ? (r.stats.stopped_on_corruption ? "pass-stopped" : "pass") : "fail",
+                  r.passed() ? "" : r.failure->invariant.c_str(), static_cast<unsigned long long>(r.stats.events),
+                  static_cast<long long>(r.stats.sim_time));
+    } else {
+      if (verbose || !r.passed()) std::printf("%s\n", summary_line(r).c_str());
+      if (!r.passed()) std::printf("%s\n", r.report.c_str());
+    }
     (r.passed() ? passed : failed) += 1;
     if (r.stats.stopped_on_corruption) ++corruption_stops;
     total.events += r.stats.events;
@@ -104,6 +145,7 @@ int main(int argc, char** argv) {
     std::fflush(stdout);
     if (seed == last || (stop_on_failure && !r.passed())) break;
   }
+  if (csv) return failed == 0 ? 0 : 1;
   std::printf(
       "%llu seeds: %llu passed, %llu failed (%llu stopped on detected corruption). Totals: %llu events, "
       "%llu operations, %llu crashes (%llu with power loss), %llu recoveries, %llu torn tails truncated.\n",

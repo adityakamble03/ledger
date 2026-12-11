@@ -81,6 +81,7 @@ class Server {
     NodeId to = 0;
     Reply reply{};
     storage::Lsn wait_lsn = 0;  // release once durable_lsn() >= this
+    bool sent = false;          // planted bug B1 only: already sent, waiting just for the commit
   };
 
   Server(const ServerConfig& config, Network& network, const Clock& clock,
@@ -93,6 +94,7 @@ class Server {
   void release();
   void maybe_checkpoint();
   void fail();
+  Nanos commit_clock() const;
 
   ServerConfig config_;
   Network& network_;

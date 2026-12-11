@@ -52,6 +52,8 @@ LAYERING = [
     ("storage/", "server/"), ("storage/", "sim/"), ("storage/", "simulator/"),
     ("server/", "sim/"), ("server/", "simulator/"),
     ("sim/", "core/"), ("sim/", "storage/"), ("sim/", "server/"), ("sim/", "simulator/"),
+    ("app/", "sim/"), ("app/", "simulator/"),
+    ("core/", "app/"), ("env/", "app/"), ("storage/", "app/"), ("server/", "app/"),
 ]
 
 SOURCE_SUFFIXES = {".h", ".hpp", ".cc", ".cpp"}

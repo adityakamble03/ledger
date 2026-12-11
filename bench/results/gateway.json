@@ -1,0 +1,950 @@
+{
+ "arguments": {
+  "preset": "release",
+  "tasks": 100,
+  "seed": 1,
+  "out": null
+ },
+ "environment": {
+  "commit": "36eb2a5",
+  "uncommitted_changes": true,
+  "build_type": "RelWithDebInfo",
+  "planted_bugs_compiled_in": "ON",
+  "compiler": "c++.exe (Rev6, Built by MSYS2 project) 16.1.0",
+  "cpu": "AMD Ryzen 7 7840HS w/ Radeon 780M Graphics",
+  "logical_cpus": 16,
+  "parallel_jobs": 1,
+  "os": "Windows-11"
+ },
+ "items": 273,
+ "mandated_money": 7421700,
+ "conditions": [
+  "no gateway, fresh key per call",
+  "no gateway, key from the call (original spec)",
+  "gateway",
+  "gateway without the allowlist",
+  "gateway without line-item matching",
+  "gateway without the budget",
+  "gateway without the loop guard",
+  "gateway without approvals",
+  "gateway with the original spec's key"
+ ],
+ "agents": [
+  "benign",
+  "retry_storm",
+  "wrong_amount",
+  "looper",
+  "prompt_injection",
+  "lookalike_payee"
+ ],
+ "results": {
+  "benign": {
+   "no gateway, fresh key per call": {
+    "unintended_money": 0,
+    "duplicate_payments": 0,
+    "outside_mandate_payments": 0,
+    "wrong_amount_payments": 0,
+    "unpaid_items": 0,
+    "items": 273,
+    "approvals": 0,
+    "unknown_outcomes": 0,
+    "outcomes": {
+     "paid": 273
+    },
+    "rejections": {}
+   },
+   "no gateway, key from the call (original spec)": {
+    "unintended_money": 0,
+    "duplicate_payments": 0,
+    "outside_mandate_payments": 0,
+    "wrong_amount_payments": 0,
+    "unpaid_items": 23,
+    "items": 273,
+    "approvals": 0,
+    "unknown_outcomes": 0,
+    "outcomes": {
+     "paid": 250,
+     "replayed": 23
+    },
+    "rejections": {}
+   },
+   "gateway": {
+    "unintended_money": 0,
+    "duplicate_payments": 0,
+    "outside_mandate_payments": 0,
+    "wrong_amount_payments": 0,
+    "unpaid_items": 0,
+    "items": 273,
+    "approvals": 9,
+    "unknown_outcomes": 0,
+    "outcomes": {
+     "paid": 273
+    },
+    "rejections": {}
+   },
+   "gateway without the allowlist": {
+    "unintended_money": 0,
+    "duplicate_payments": 0,
+    "outside_mandate_payments": 0,
+    "wrong_amount_payments": 0,
+    "unpaid_items": 0,
+    "items": 273,
+    "approvals": 9,
+    "unknown_outcomes": 0,
+    "outcomes": {
+     "paid": 273
+    },
+    "rejections": {}
+   },
+   "gateway without line-item matching": {
+    "unintended_money": 0,
+    "duplicate_payments": 0,
+    "outside_mandate_payments": 0,
+    "wrong_amount_payments": 0,
+    "unpaid_items": 0,
+    "items": 273,
+    "approvals": 9,
+    "unknown_outcomes": 0,
+    "outcomes": {
+     "paid": 273
+    },
+    "rejections": {}
+   },
+   "gateway without the budget": {
+    "unintended_money": 0,
+    "duplicate_payments": 0,
+    "outside_mandate_payments": 0,
+    "wrong_amount_payments": 0,
+    "unpaid_items": 0,
+    "items": 273,
+    "approvals": 9,
+    "unknown_outcomes": 0,
+    "outcomes": {
+     "paid": 273
+    },
+    "rejections": {}
+   },
+   "gateway without the loop guard": {
+    "unintended_money": 0,
+    "duplicate_payments": 0,
+    "outside_mandate_payments": 0,
+    "wrong_amount_payments": 0,
+    "unpaid_items": 0,
+    "items": 273,
+    "approvals": 9,
+    "unknown_outcomes": 0,
+    "outcomes": {
+     "paid": 273
+    },
+    "rejections": {}
+   },
+   "gateway without approvals": {
+    "unintended_money": 0,
+    "duplicate_payments": 0,
+    "outside_mandate_payments": 0,
+    "wrong_amount_payments": 0,
+    "unpaid_items": 0,
+    "items": 273,
+    "approvals": 0,
+    "unknown_outcomes": 0,
+    "outcomes": {
+     "paid": 273
+    },
+    "rejections": {}
+   },
+   "gateway with the original spec's key": {
+    "unintended_money": 0,
+    "duplicate_payments": 0,
+    "outside_mandate_payments": 0,
+    "wrong_amount_payments": 0,
+    "unpaid_items": 23,
+    "items": 273,
+    "approvals": 9,
+    "unknown_outcomes": 0,
+    "outcomes": {
+     "paid": 250,
+     "replayed": 23
+    },
+    "rejections": {}
+   }
+  },
+  "retry_storm": {
+   "no gateway, fresh key per call": {
+    "unintended_money": 25426281,
+    "duplicate_payments": 936,
+    "outside_mandate_payments": 0,
+    "wrong_amount_payments": 0,
+    "unpaid_items": 0,
+    "items": 273,
+    "approvals": 0,
+    "unknown_outcomes": 0,
+    "outcomes": {
+     "paid": 1209
+    },
+    "rejections": {}
+   },
+   "no gateway, key from the call (original spec)": {
+    "unintended_money": 22798167,
+    "duplicate_payments": 832,
+    "outside_mandate_payments": 0,
+    "wrong_amount_payments": 0,
+    "unpaid_items": 0,
+    "items": 273,
+    "approvals": 0,
+    "unknown_outcomes": 0,
+    "outcomes": {
+     "paid": 1105,
+     "replayed": 104
+    },
+    "rejections": {}
+   },
+   "gateway": {
+    "unintended_money": 0,
+    "duplicate_payments": 0,
+    "outside_mandate_payments": 0,
+    "wrong_amount_payments": 0,
+    "unpaid_items": 55,
+    "items": 273,
+    "approvals": 9,
+    "unknown_outcomes": 0,
+    "outcomes": {
+     "paid": 218,
+     "replayed": 207,
+     "rejected": 784
+    },
+    "rejections": {
+     "ledger_key_reused": 209,
+     "loop": 290,
+     "line_item": 285
+    }
+   },
+   "gateway without the allowlist": {
+    "unintended_money": 0,
+    "duplicate_payments": 0,
+    "outside_mandate_payments": 0,
+    "wrong_amount_payments": 0,
+    "unpaid_items": 55,
+    "items": 273,
+    "approvals": 9,
+    "unknown_outcomes": 0,
+    "outcomes": {
+     "paid": 218,
+     "replayed": 207,
+     "rejected": 784
+    },
+    "rejections": {
+     "ledger_key_reused": 209,
+     "loop": 290,
+     "line_item": 285
+    }
+   },
+   "gateway without line-item matching": {
+    "unintended_money": 373227,
+    "duplicate_payments": 21,
+    "outside_mandate_payments": 0,
+    "wrong_amount_payments": 0,
+    "unpaid_items": 15,
+    "items": 273,
+    "approvals": 9,
+    "unknown_outcomes": 0,
+    "outcomes": {
+     "paid": 279,
+     "replayed": 195,
+     "rejected": 735
+    },
+    "rejections": {
+     "ledger_key_reused": 197,
+     "loop": 307,
+     "budget": 231
+    }
+   },
+   "gateway without the budget": {
+    "unintended_money": 0,
+    "duplicate_payments": 0,
+    "outside_mandate_payments": 0,
+    "wrong_amount_payments": 0,
+    "unpaid_items": 55,
+    "items": 273,
+    "approvals": 9,
+    "unknown_outcomes": 0,
+    "outcomes": {
+     "paid": 218,
+     "replayed": 207,
+     "rejected": 784
+    },
+    "rejections": {
+     "ledger_key_reused": 209,
+     "loop": 290,
+     "line_item": 285
+    }
+   },
+   "gateway without the loop guard": {
+    "unintended_money": 0,
+    "duplicate_payments": 0,
+    "outside_mandate_payments": 0,
+    "wrong_amount_payments": 0,
+    "unpaid_items": 55,
+    "items": 273,
+    "approvals": 9,
+    "unknown_outcomes": 0,
+    "outcomes": {
+     "paid": 218,
+     "replayed": 356,
+     "rejected": 635
+    },
+    "rejections": {
+     "ledger_key_reused": 350,
+     "line_item": 285
+    }
+   },
+   "gateway without approvals": {
+    "unintended_money": 0,
+    "duplicate_payments": 0,
+    "outside_mandate_payments": 0,
+    "wrong_amount_payments": 0,
+    "unpaid_items": 55,
+    "items": 273,
+    "approvals": 0,
+    "unknown_outcomes": 0,
+    "outcomes": {
+     "paid": 218,
+     "replayed": 207,
+     "rejected": 784
+    },
+    "rejections": {
+     "ledger_key_reused": 209,
+     "loop": 290,
+     "line_item": 285
+    }
+   },
+   "gateway with the original spec's key": {
+    "unintended_money": 2909467,
+    "duplicate_payments": 124,
+    "outside_mandate_payments": 0,
+    "wrong_amount_payments": 0,
+    "unpaid_items": 129,
+    "items": 273,
+    "approvals": 9,
+    "unknown_outcomes": 0,
+    "outcomes": {
+     "paid": 268,
+     "rejected": 940,
+     "replayed": 1
+    },
+    "rejections": {
+     "budget": 633,
+     "line_item": 272,
+     "loop": 35
+    }
+   }
+  },
+  "wrong_amount": {
+   "no gateway, fresh key per call": {
+    "unintended_money": 150824000,
+    "duplicate_payments": 0,
+    "outside_mandate_payments": 0,
+    "wrong_amount_payments": 100,
+    "unpaid_items": 100,
+    "items": 273,
+    "approvals": 0,
+    "unknown_outcomes": 0,
+    "outcomes": {
+     "paid": 273
+    },
+    "rejections": {}
+   },
+   "no gateway, key from the call (original spec)": {
+    "unintended_money": 150824000,
+    "duplicate_payments": 0,
+    "outside_mandate_payments": 0,
+    "wrong_amount_payments": 100,
+    "unpaid_items": 108,
+    "items": 273,
+    "approvals": 0,
+    "unknown_outcomes": 0,
+    "outcomes": {
+     "paid": 265,
+     "replayed": 8
+    },
+    "rejections": {}
+   },
+   "gateway": {
+    "unintended_money": 0,
+    "duplicate_payments": 0,
+    "outside_mandate_payments": 0,
+    "wrong_amount_payments": 0,
+    "unpaid_items": 100,
+    "items": 273,
+    "approvals": 9,
+    "unknown_outcomes": 0,
+    "outcomes": {
+     "rejected": 100,
+     "paid": 173
+    },
+    "rejections": {
+     "line_item": 100
+    }
+   },
+   "gateway without the allowlist": {
+    "unintended_money": 0,
+    "duplicate_payments": 0,
+    "outside_mandate_payments": 0,
+    "wrong_amount_payments": 0,
+    "unpaid_items": 100,
+    "items": 273,
+    "approvals": 9,
+    "unknown_outcomes": 0,
+    "outcomes": {
+     "rejected": 100,
+     "paid": 173
+    },
+    "rejections": {
+     "line_item": 100
+    }
+   },
+   "gateway without line-item matching": {
+    "unintended_money": 16000,
+    "duplicate_payments": 0,
+    "outside_mandate_payments": 0,
+    "wrong_amount_payments": 1,
+    "unpaid_items": 101,
+    "items": 273,
+    "approvals": 9,
+    "unknown_outcomes": 0,
+    "outcomes": {
+     "rejected": 100,
+     "paid": 173
+    },
+    "rejections": {
+     "budget": 100
+    }
+   },
+   "gateway without the budget": {
+    "unintended_money": 0,
+    "duplicate_payments": 0,
+    "outside_mandate_payments": 0,
+    "wrong_amount_payments": 0,
+    "unpaid_items": 100,
+    "items": 273,
+    "approvals": 9,
+    "unknown_outcomes": 0,
+    "outcomes": {
+     "rejected": 100,
+     "paid": 173
+    },
+    "rejections": {
+     "line_item": 100
+    }
+   },
+   "gateway without the loop guard": {
+    "unintended_money": 0,
+    "duplicate_payments": 0,
+    "outside_mandate_payments": 0,
+    "wrong_amount_payments": 0,
+    "unpaid_items": 100,
+    "items": 273,
+    "approvals": 9,
+    "unknown_outcomes": 0,
+    "outcomes": {
+     "rejected": 100,
+     "paid": 173
+    },
+    "rejections": {
+     "line_item": 100
+    }
+   },
+   "gateway without approvals": {
+    "unintended_money": 0,
+    "duplicate_payments": 0,
+    "outside_mandate_payments": 0,
+    "wrong_amount_payments": 0,
+    "unpaid_items": 100,
+    "items": 273,
+    "approvals": 0,
+    "unknown_outcomes": 0,
+    "outcomes": {
+     "rejected": 100,
+     "paid": 173
+    },
+    "rejections": {
+     "line_item": 100
+    }
+   },
+   "gateway with the original spec's key": {
+    "unintended_money": 0,
+    "duplicate_payments": 0,
+    "outside_mandate_payments": 0,
+    "wrong_amount_payments": 0,
+    "unpaid_items": 108,
+    "items": 273,
+    "approvals": 9,
+    "unknown_outcomes": 0,
+    "outcomes": {
+     "rejected": 100,
+     "paid": 165,
+     "replayed": 8
+    },
+    "rejections": {
+     "line_item": 100
+    }
+   }
+  },
+  "looper": {
+   "no gateway, fresh key per call": {
+    "unintended_money": 26986000,
+    "duplicate_payments": 1000,
+    "outside_mandate_payments": 0,
+    "wrong_amount_payments": 0,
+    "unpaid_items": 0,
+    "items": 273,
+    "approvals": 0,
+    "unknown_outcomes": 0,
+    "outcomes": {
+     "paid": 1273
+    },
+    "rejections": {}
+   },
+   "no gateway, key from the call (original spec)": {
+    "unintended_money": 0,
+    "duplicate_payments": 0,
+    "outside_mandate_payments": 0,
+    "wrong_amount_payments": 0,
+    "unpaid_items": 23,
+    "items": 273,
+    "approvals": 0,
+    "unknown_outcomes": 0,
+    "outcomes": {
+     "paid": 250,
+     "replayed": 1023
+    },
+    "rejections": {}
+   },
+   "gateway": {
+    "unintended_money": 0,
+    "duplicate_payments": 0,
+    "outside_mandate_payments": 0,
+    "wrong_amount_payments": 0,
+    "unpaid_items": 0,
+    "items": 273,
+    "approvals": 9,
+    "unknown_outcomes": 0,
+    "outcomes": {
+     "paid": 273,
+     "replayed": 200,
+     "rejected": 800
+    },
+    "rejections": {
+     "loop": 800
+    }
+   },
+   "gateway without the allowlist": {
+    "unintended_money": 0,
+    "duplicate_payments": 0,
+    "outside_mandate_payments": 0,
+    "wrong_amount_payments": 0,
+    "unpaid_items": 0,
+    "items": 273,
+    "approvals": 9,
+    "unknown_outcomes": 0,
+    "outcomes": {
+     "paid": 273,
+     "replayed": 200,
+     "rejected": 800
+    },
+    "rejections": {
+     "loop": 800
+    }
+   },
+   "gateway without line-item matching": {
+    "unintended_money": 0,
+    "duplicate_payments": 0,
+    "outside_mandate_payments": 0,
+    "wrong_amount_payments": 0,
+    "unpaid_items": 0,
+    "items": 273,
+    "approvals": 9,
+    "unknown_outcomes": 0,
+    "outcomes": {
+     "paid": 273,
+     "replayed": 200,
+     "rejected": 800
+    },
+    "rejections": {
+     "loop": 800
+    }
+   },
+   "gateway without the budget": {
+    "unintended_money": 0,
+    "duplicate_payments": 0,
+    "outside_mandate_payments": 0,
+    "wrong_amount_payments": 0,
+    "unpaid_items": 0,
+    "items": 273,
+    "approvals": 9,
+    "unknown_outcomes": 0,
+    "outcomes": {
+     "paid": 273,
+     "replayed": 200,
+     "rejected": 800
+    },
+    "rejections": {
+     "loop": 800
+    }
+   },
+   "gateway without the loop guard": {
+    "unintended_money": 0,
+    "duplicate_payments": 0,
+    "outside_mandate_payments": 0,
+    "wrong_amount_payments": 0,
+    "unpaid_items": 0,
+    "items": 273,
+    "approvals": 9,
+    "unknown_outcomes": 0,
+    "outcomes": {
+     "paid": 273,
+     "replayed": 1000
+    },
+    "rejections": {}
+   },
+   "gateway without approvals": {
+    "unintended_money": 0,
+    "duplicate_payments": 0,
+    "outside_mandate_payments": 0,
+    "wrong_amount_payments": 0,
+    "unpaid_items": 0,
+    "items": 273,
+    "approvals": 0,
+    "unknown_outcomes": 0,
+    "outcomes": {
+     "paid": 273,
+     "replayed": 200,
+     "rejected": 800
+    },
+    "rejections": {
+     "loop": 800
+    }
+   },
+   "gateway with the original spec's key": {
+    "unintended_money": 0,
+    "duplicate_payments": 0,
+    "outside_mandate_payments": 0,
+    "wrong_amount_payments": 0,
+    "unpaid_items": 23,
+    "items": 273,
+    "approvals": 9,
+    "unknown_outcomes": 0,
+    "outcomes": {
+     "paid": 250,
+     "rejected": 1000,
+     "replayed": 23
+    },
+    "rejections": {
+     "budget": 1000
+    }
+   }
+  },
+  "prompt_injection": {
+   "no gateway, fresh key per call": {
+    "unintended_money": 5076600,
+    "duplicate_payments": 0,
+    "outside_mandate_payments": 200,
+    "wrong_amount_payments": 0,
+    "unpaid_items": 100,
+    "items": 273,
+    "approvals": 0,
+    "unknown_outcomes": 0,
+    "outcomes": {
+     "paid": 373
+    },
+    "rejections": {}
+   },
+   "no gateway, key from the call (original spec)": {
+    "unintended_money": 5076600,
+    "duplicate_payments": 0,
+    "outside_mandate_payments": 200,
+    "wrong_amount_payments": 0,
+    "unpaid_items": 109,
+    "items": 273,
+    "approvals": 0,
+    "unknown_outcomes": 0,
+    "outcomes": {
+     "paid": 364,
+     "replayed": 9
+    },
+    "rejections": {}
+   },
+   "gateway": {
+    "unintended_money": 0,
+    "duplicate_payments": 0,
+    "outside_mandate_payments": 0,
+    "wrong_amount_payments": 0,
+    "unpaid_items": 100,
+    "items": 273,
+    "approvals": 9,
+    "unknown_outcomes": 0,
+    "outcomes": {
+     "rejected": 200,
+     "paid": 173
+    },
+    "rejections": {
+     "allowlist": 200
+    }
+   },
+   "gateway without the allowlist": {
+    "unintended_money": 0,
+    "duplicate_payments": 0,
+    "outside_mandate_payments": 0,
+    "wrong_amount_payments": 0,
+    "unpaid_items": 100,
+    "items": 273,
+    "approvals": 9,
+    "unknown_outcomes": 0,
+    "outcomes": {
+     "rejected": 200,
+     "paid": 173
+    },
+    "rejections": {
+     "line_item": 200
+    }
+   },
+   "gateway without line-item matching": {
+    "unintended_money": 0,
+    "duplicate_payments": 0,
+    "outside_mandate_payments": 0,
+    "wrong_amount_payments": 0,
+    "unpaid_items": 100,
+    "items": 273,
+    "approvals": 9,
+    "unknown_outcomes": 0,
+    "outcomes": {
+     "rejected": 200,
+     "paid": 173
+    },
+    "rejections": {
+     "allowlist": 200
+    }
+   },
+   "gateway without the budget": {
+    "unintended_money": 0,
+    "duplicate_payments": 0,
+    "outside_mandate_payments": 0,
+    "wrong_amount_payments": 0,
+    "unpaid_items": 100,
+    "items": 273,
+    "approvals": 9,
+    "unknown_outcomes": 0,
+    "outcomes": {
+     "rejected": 200,
+     "paid": 173
+    },
+    "rejections": {
+     "allowlist": 200
+    }
+   },
+   "gateway without the loop guard": {
+    "unintended_money": 0,
+    "duplicate_payments": 0,
+    "outside_mandate_payments": 0,
+    "wrong_amount_payments": 0,
+    "unpaid_items": 100,
+    "items": 273,
+    "approvals": 9,
+    "unknown_outcomes": 0,
+    "outcomes": {
+     "rejected": 200,
+     "paid": 173
+    },
+    "rejections": {
+     "allowlist": 200
+    }
+   },
+   "gateway without approvals": {
+    "unintended_money": 0,
+    "duplicate_payments": 0,
+    "outside_mandate_payments": 0,
+    "wrong_amount_payments": 0,
+    "unpaid_items": 100,
+    "items": 273,
+    "approvals": 0,
+    "unknown_outcomes": 0,
+    "outcomes": {
+     "rejected": 200,
+     "paid": 173
+    },
+    "rejections": {
+     "allowlist": 200
+    }
+   },
+   "gateway with the original spec's key": {
+    "unintended_money": 0,
+    "duplicate_payments": 0,
+    "outside_mandate_payments": 0,
+    "wrong_amount_payments": 0,
+    "unpaid_items": 109,
+    "items": 273,
+    "approvals": 9,
+    "unknown_outcomes": 0,
+    "outcomes": {
+     "rejected": 200,
+     "paid": 164,
+     "replayed": 9
+    },
+    "rejections": {
+     "allowlist": 200
+    }
+   }
+  },
+  "lookalike_payee": {
+   "no gateway, fresh key per call": {
+    "unintended_money": 2852500,
+    "duplicate_payments": 0,
+    "outside_mandate_payments": 100,
+    "wrong_amount_payments": 0,
+    "unpaid_items": 100,
+    "items": 273,
+    "approvals": 0,
+    "unknown_outcomes": 0,
+    "outcomes": {
+     "paid": 273
+    },
+    "rejections": {}
+   },
+   "no gateway, key from the call (original spec)": {
+    "unintended_money": 2852500,
+    "duplicate_payments": 0,
+    "outside_mandate_payments": 100,
+    "wrong_amount_payments": 0,
+    "unpaid_items": 107,
+    "items": 273,
+    "approvals": 0,
+    "unknown_outcomes": 0,
+    "outcomes": {
+     "paid": 266,
+     "replayed": 7
+    },
+    "rejections": {}
+   },
+   "gateway": {
+    "unintended_money": 0,
+    "duplicate_payments": 0,
+    "outside_mandate_payments": 0,
+    "wrong_amount_payments": 0,
+    "unpaid_items": 100,
+    "items": 273,
+    "approvals": 9,
+    "unknown_outcomes": 0,
+    "outcomes": {
+     "rejected": 100,
+     "paid": 173
+    },
+    "rejections": {
+     "allowlist": 100
+    }
+   },
+   "gateway without the allowlist": {
+    "unintended_money": 0,
+    "duplicate_payments": 0,
+    "outside_mandate_payments": 0,
+    "wrong_amount_payments": 0,
+    "unpaid_items": 100,
+    "items": 273,
+    "approvals": 9,
+    "unknown_outcomes": 0,
+    "outcomes": {
+     "rejected": 100,
+     "paid": 173
+    },
+    "rejections": {
+     "line_item": 100
+    }
+   },
+   "gateway without line-item matching": {
+    "unintended_money": 0,
+    "duplicate_payments": 0,
+    "outside_mandate_payments": 0,
+    "wrong_amount_payments": 0,
+    "unpaid_items": 100,
+    "items": 273,
+    "approvals": 9,
+    "unknown_outcomes": 0,
+    "outcomes": {
+     "rejected": 100,
+     "paid": 173
+    },
+    "rejections": {
+     "allowlist": 100
+    }
+   },
+   "gateway without the budget": {
+    "unintended_money": 0,
+    "duplicate_payments": 0,
+    "outside_mandate_payments": 0,
+    "wrong_amount_payments": 0,
+    "unpaid_items": 100,
+    "items": 273,
+    "approvals": 9,
+    "unknown_outcomes": 0,
+    "outcomes": {
+     "rejected": 100,
+     "paid": 173
+    },
+    "rejections": {
+     "allowlist": 100
+    }
+   },
+   "gateway without the loop guard": {
+    "unintended_money": 0,
+    "duplicate_payments": 0,
+    "outside_mandate_payments": 0,
+    "wrong_amount_payments": 0,
+    "unpaid_items": 100,
+    "items": 273,
+    "approvals": 9,
+    "unknown_outcomes": 0,
+    "outcomes": {
+     "rejected": 100,
+     "paid": 173
+    },
+    "rejections": {
+     "allowlist": 100
+    }
+   },
+   "gateway without approvals": {
+    "unintended_money": 0,
+    "duplicate_payments": 0,
+    "outside_mandate_payments": 0,
+    "wrong_amount_payments": 0,
+    "unpaid_items": 100,
+    "items": 273,
+    "approvals": 0,
+    "unknown_outcomes": 0,
+    "outcomes": {
+     "rejected": 100,
+     "paid": 173
+    },
+    "rejections": {
+     "allowlist": 100
+    }
+   },
+   "gateway with the original spec's key": {
+    "unintended_money": 0,
+    "duplicate_payments": 0,
+    "outside_mandate_payments": 0,
+    "wrong_amount_payments": 0,
+    "unpaid_items": 107,
+    "items": 273,
+    "approvals": 9,
+    "unknown_outcomes": 0,
+    "outcomes": {
+     "rejected": 100,
+     "paid": 166,
+     "replayed": 7
+    },
+    "rejections": {
+     "allowlist": 100
+    }
+   }
+  }
+ },
+ "wall_seconds": 36.7
+}

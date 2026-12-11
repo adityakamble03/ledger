@@ -9,8 +9,8 @@ namespace ledger {
 
 // Implementations:
 //   simulation: sim::SimNetwork (src/sim/sim_network.*), which injects every fault below
-//   production: SystemNetwork   (src/env/system_network.*), planned with the
-//               gateway, its first production client (DESIGN.md §7.2)
+//   production: SystemNetwork   (src/env/system_network.*), UDP over IPv4, used
+//               by ledger_server (src/app/ledger_server.cc; DESIGN.md §7.2)
 
 using NodeId = std::uint32_t;
 
