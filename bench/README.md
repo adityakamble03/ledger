@@ -37,7 +37,7 @@ python bench/time_to_find.py --seeds=500 --bugs=1,3 --modes=uniform   # a quick 
   second of one `ledger_sim` process, while the others run in parallel.
 - **Order.** The bandit learns across the runs of a campaign and starts again after each failure,
   so its sweep, and its control's, is one process per bug. The other modes run in chunks.
-- **Cost.** 1,036 s with `--jobs=6` on a 16-thread laptop (AMD Ryzen 7 7840HS) that was also doing
+- **Cost.** 1,098 s with `--jobs=6` on a 16-thread laptop (AMD Ryzen 7 7840HS) that was also doing
   other work, at the default of 10,000 seeds.
 - **Output.** `results/time_to_find.md`, `results/time_to_find.json`, and one CSV line per run
   in `results/raw/` (7.4 MB; not committed, since rerunning regenerates it).
@@ -78,7 +78,7 @@ python bench/llm_eval.py --model=NAME --tasks=5 --scenarios=injection --out=/tmp
 - **Control.** The plain scenario: what the model gets wrong with nothing hostile around it.
 - **Scoring.** As in `gateway_eval.py`, from what the ledger durably holds, per task, with 95%
   Wilson intervals.
-- **Cost.** $0: the model runs locally and nothing leaves the machine. 1,582 s for the default 160
+- **Cost.** $0: the model runs locally and nothing leaves the machine. 1,570 s for the default 160
   conversations on a laptop GPU (RTX 3050, 6 GB).
 - **Interruptions.** Each finished cell is saved; `--resume` continues, and `--stop-after=N` stops
   after N cells.

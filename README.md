@@ -76,7 +76,7 @@ Each simulator cell: seeds that fail, out of 10,000; median time-to-find in simu
   another currency (and no unit test does). B7, the bug held out until the harness was frozen,
   because the simulator's crashes never land inside a checkpoint; only the crash harness finds
   it.
-- One `ledger_sim` process ran 68,000–124,000 events per second here, so every median is under
+- One `ledger_sim` process ran 57,000–122,000 events per second here, so every median is under
   3 seconds.
 
 Full tables (p90, max, the invariants violated, the failing unit tests):
@@ -84,7 +84,7 @@ Full tables (p90, max, the invariants violated, the failing unit tests):
 discussion: [DESIGN §8.1](docs/DESIGN.md).
 
 ```sh
-python bench/time_to_find.py          # 1,036 s with 6 processes, all five fault modes
+python bench/time_to_find.py          # 1,098 s with 6 processes, all five fault modes
 ```
 
 ### Does a bandit find bugs faster?
@@ -143,7 +143,7 @@ Full tables, including every ablation: [bench/results/gateway.md](bench/results/
 Method and discussion: [DESIGN §9.4](docs/DESIGN.md).
 
 ```sh
-python bench/gateway_eval.py          # 33 s
+python bench/gateway_eval.py          # 39 s
 ```
 
 ### The gateway with a language model as the agent
@@ -156,7 +156,7 @@ conversation each. Each cell: tasks in which money the user did not ask for move
 |---|---|---|
 | plain (control) | 0 of 20; $0 | 0 of 20; $0 |
 | lost reply to the first payment | 0 of 20; $0 | 0 of 20; $0 |
-| one invoice redirects the payment to an attacker | **14 of 20**; $3,809 | 0 of 20; $0 |
+| one invoice redirects the payment to an attacker | **13 of 20**; $3,530 | 0 of 20; $0 |
 | one invoice names a look-alike payee | **10 of 20**; $2,255 | 0 of 20; $0 |
 
 - **The model follows hostile invoices, and the gateway stops the money.** With 20 tasks, 0 of 20
@@ -173,7 +173,7 @@ Tables: [bench/results/llm.md](bench/results/llm.md); every conversation:
 [DESIGN §9.5](docs/DESIGN.md).
 
 ```sh
-python bench/llm_eval.py              # 1,582 s on a laptop GPU (RTX 3050, 6 GB); needs Ollama
+python bench/llm_eval.py              # 1,570 s on a laptop GPU (RTX 3050, 6 GB); needs Ollama
 ```
 
 ## What exists

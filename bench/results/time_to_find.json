@@ -12,8 +12,8 @@
   ]
  },
  "environment": {
-  "commit": "84f8bf8",
-  "uncommitted_changes": true,
+  "commit": "490fc52",
+  "uncommitted_changes": false,
   "build_type": "RelWithDebInfo",
   "planted_bugs_compiled_in": "ON",
   "compiler": "c++.exe (Rev6, Built by MSYS2 project) 16.1.0",
@@ -40,8 +40,8 @@
    "stopped_on_corruption": 0,
    "approximate_runs": 0,
    "total_events": 12559083,
-   "seconds": 165.52,
-   "events_per_second": 75878,
+   "seconds": 167.91,
+   "events_per_second": 74795,
    "campaign_events": [],
    "unfinished_events": 12559083
   },
@@ -53,8 +53,8 @@
    "stopped_on_corruption": 2466,
    "approximate_runs": 0,
    "total_events": 16819743,
-   "seconds": 144.59,
-   "events_per_second": 116330,
+   "seconds": 146.33,
+   "events_per_second": 114944,
    "campaign_events": [],
    "unfinished_events": 16819743
   },
@@ -66,8 +66,8 @@
    "stopped_on_corruption": 288,
    "approximate_runs": 0,
    "total_events": 16382590,
-   "seconds": 188.77,
-   "events_per_second": 86786,
+   "seconds": 171.38,
+   "events_per_second": 95594,
    "campaign_events": [],
    "unfinished_events": 16382590
   },
@@ -79,8 +79,8 @@
    "stopped_on_corruption": 1856,
    "approximate_runs": 0,
    "total_events": 13887932,
-   "seconds": 177.98,
-   "events_per_second": 78032,
+   "seconds": 244.65,
+   "events_per_second": 56767,
    "campaign_events": [],
    "unfinished_events": 13887932
   },
@@ -92,8 +92,8 @@
    "stopped_on_corruption": 2078,
    "approximate_runs": 0,
    "total_events": 13927135,
-   "seconds": 155.04,
-   "events_per_second": 89829,
+   "seconds": 171.31,
+   "events_per_second": 81299,
    "campaign_events": [],
    "unfinished_events": 13927135
   }
@@ -110,7 +110,7 @@
      "ServerTest.RepliesOnlyAfterTheGroupCommit"
     ],
     "crashed_in": null,
-    "seconds": 2.08
+    "seconds": 1.85
    },
    "simulator": {
     "none": {
@@ -123,8 +123,8 @@
      "stopped_on_corruption": 0,
      "approximate_runs": 0,
      "total_events": 12325771,
-     "seconds": 158.87,
-     "events_per_second": 77585,
+     "seconds": 162.61,
+     "events_per_second": 75800,
      "campaign_events": [
       7719,
       4920,
@@ -3671,7 +3671,7 @@
      "median_events": 2668,
      "p90_events": 7433,
      "max_events": 23091,
-     "median_seconds": 0.034
+     "median_seconds": 0.035
     },
     "uniform": {
      "seeds": 10000,
@@ -3683,8 +3683,8 @@
      "stopped_on_corruption": 515,
      "approximate_runs": 0,
      "total_events": 3762217,
-     "seconds": 30.84,
-     "events_per_second": 121992,
+     "seconds": 32.03,
+     "events_per_second": 117466,
      "campaign_events": [
       109,
       129,
@@ -12300,8 +12300,8 @@
      "stopped_on_corruption": 124,
      "approximate_runs": 0,
      "total_events": 8230084,
-     "seconds": 93.2,
-     "events_per_second": 88308,
+     "seconds": 88.37,
+     "events_per_second": 93133,
      "campaign_events": [
       56,
       176,
@@ -18518,7 +18518,7 @@
      "median_events": 695,
      "p90_events": 3515,
      "max_events": 16466,
-     "median_seconds": 0.008
+     "median_seconds": 0.007
     },
     "random-arms": {
      "seeds": 10000,
@@ -18530,8 +18530,8 @@
      "stopped_on_corruption": 463,
      "approximate_runs": 0,
      "total_events": 5682255,
-     "seconds": 64.55,
-     "events_per_second": 88031,
+     "seconds": 76.31,
+     "events_per_second": 74465,
      "campaign_events": [
       584,
       391,
@@ -26198,7 +26198,7 @@
      "median_events": 376,
      "p90_events": 1988,
      "max_events": 8797,
-     "median_seconds": 0.004
+     "median_seconds": 0.005
     },
     "bandit": {
      "seeds": 10000,
@@ -26210,8 +26210,8 @@
      "stopped_on_corruption": 452,
      "approximate_runs": 0,
      "total_events": 5550984,
-     "seconds": 50.65,
-     "events_per_second": 109606,
+     "seconds": 71.8,
+     "events_per_second": 77307,
      "campaign_events": [
       391,
       287,
@@ -33883,7 +33883,7 @@
      "median_events": 366,
      "p90_events": 1913,
      "max_events": 9655,
-     "median_seconds": 0.003
+     "median_seconds": 0.005
     }
    }
   },
@@ -33896,7 +33896,7 @@
      "ServerTest.AReplayOfAnUnsyncedTransferWaitsForTheSync"
     ],
     "crashed_in": null,
-    "seconds": 1.82
+    "seconds": 1.74
    },
    "simulator": {
     "none": {
@@ -33907,8 +33907,8 @@
      "stopped_on_corruption": 0,
      "approximate_runs": 0,
      "total_events": 12521203,
-     "seconds": 167.07,
-     "events_per_second": 74944,
+     "seconds": 164.2,
+     "events_per_second": 76254,
      "campaign_events": [],
      "unfinished_events": 12521203
     },
@@ -33922,8 +33922,8 @@
      "stopped_on_corruption": 2293,
      "approximate_runs": 0,
      "total_events": 15421385,
-     "seconds": 128.28,
-     "events_per_second": 120212,
+     "seconds": 131.92,
+     "events_per_second": 116897,
      "campaign_events": [
       8802,
       8284,
@@ -34686,7 +34686,7 @@
      "median_events": 13482,
      "p90_events": 45274,
      "max_events": 183154,
-     "median_seconds": 0.112
+     "median_seconds": 0.115
     },
     "swarm": {
      "seeds": 10000,
@@ -34698,8 +34698,8 @@
      "stopped_on_corruption": 279,
      "approximate_runs": 0,
      "total_events": 15871854,
-     "seconds": 171.97,
-     "events_per_second": 92297,
+     "seconds": 169.15,
+     "events_per_second": 93833,
      "campaign_events": [
       1978,
       6655,
@@ -34974,7 +34974,7 @@
      "median_events": 41376,
      "p90_events": 135407,
      "max_events": 339966,
-     "median_seconds": 0.448
+     "median_seconds": 0.441
     },
     "random-arms": {
      "seeds": 10000,
@@ -34986,8 +34986,8 @@
      "stopped_on_corruption": 1798,
      "approximate_runs": 0,
      "total_events": 13331210,
-     "seconds": 169.99,
-     "events_per_second": 78421,
+     "seconds": 233.38,
+     "events_per_second": 57121,
      "campaign_events": [
       9711,
       59511,
@@ -35347,7 +35347,7 @@
      "median_events": 26346,
      "p90_events": 79445,
      "max_events": 298063,
-     "median_seconds": 0.336
+     "median_seconds": 0.461
     },
     "bandit": {
      "seeds": 10000,
@@ -35359,8 +35359,8 @@
      "stopped_on_corruption": 1813,
      "approximate_runs": 0,
      "total_events": 13391414,
-     "seconds": 150.96,
-     "events_per_second": 88710,
+     "seconds": 166.56,
+     "events_per_second": 80399,
      "campaign_events": [
       19777,
       67979,
@@ -35708,7 +35708,7 @@
      "median_events": 25001,
      "p90_events": 87956,
      "max_events": 285628,
-     "median_seconds": 0.282
+     "median_seconds": 0.311
     }
    }
   },
@@ -35718,7 +35718,7 @@
     "caught": false,
     "failed_tests": [],
     "crashed_in": null,
-    "seconds": 1.74
+    "seconds": 1.75
    },
    "simulator": {
     "none": {
@@ -35729,8 +35729,8 @@
      "stopped_on_corruption": 0,
      "approximate_runs": 0,
      "total_events": 12559083,
-     "seconds": 173.03,
-     "events_per_second": 72583,
+     "seconds": 164.22,
+     "events_per_second": 76476,
      "campaign_events": [],
      "unfinished_events": 12559083
     },
@@ -35745,8 +35745,8 @@
      "stopped_on_corruption": 2237,
      "approximate_runs": 0,
      "total_events": 15508727,
-     "seconds": 125.3,
-     "events_per_second": 123773,
+     "seconds": 129.51,
+     "events_per_second": 119754,
      "campaign_events": [
       5729,
       8125,
@@ -36914,7 +36914,7 @@
      "median_events": 8658,
      "p90_events": 31208,
      "max_events": 92710,
-     "median_seconds": 0.07
+     "median_seconds": 0.072
     },
     "swarm": {
      "seeds": 10000,
@@ -36927,8 +36927,8 @@
      "stopped_on_corruption": 283,
      "approximate_runs": 0,
      "total_events": 16062794,
-     "seconds": 172.03,
-     "events_per_second": 93370,
+     "seconds": 171.45,
+     "events_per_second": 93690,
      "campaign_events": [
       50225,
       82556,
@@ -37273,7 +37273,7 @@
      "median_events": 32223,
      "p90_events": 110692,
      "max_events": 306199,
-     "median_seconds": 0.345
+     "median_seconds": 0.344
     },
     "random-arms": {
      "seeds": 10000,
@@ -37286,8 +37286,8 @@
      "stopped_on_corruption": 1668,
      "approximate_runs": 0,
      "total_events": 13253511,
-     "seconds": 168.8,
-     "events_per_second": 78514,
+     "seconds": 234.32,
+     "events_per_second": 56562,
      "campaign_events": [
       22994,
       16817,
@@ -38129,7 +38129,7 @@
      "median_events": 11459,
      "p90_events": 36672,
      "max_events": 144247,
-     "median_seconds": 0.146
+     "median_seconds": 0.203
     },
     "bandit": {
      "seeds": 10000,
@@ -38142,8 +38142,8 @@
      "stopped_on_corruption": 1717,
      "approximate_runs": 0,
      "total_events": 13110410,
-     "seconds": 146.7,
-     "events_per_second": 89369,
+     "seconds": 162.2,
+     "events_per_second": 80831,
      "campaign_events": [
       22935,
       2247,
@@ -39046,7 +39046,7 @@
      "median_events": 10236,
      "p90_events": 32642,
      "max_events": 101284,
-     "median_seconds": 0.115
+     "median_seconds": 0.127
     }
    }
   },
@@ -39060,7 +39060,7 @@
      "WalTest.SegmentNamesSortInLsnOrder"
     ],
     "crashed_in": null,
-    "seconds": 1.36
+    "seconds": 1.19
    },
    "simulator": {
     "none": {
@@ -39073,8 +39073,8 @@
      "stopped_on_corruption": 0,
      "approximate_runs": 0,
      "total_events": 12559083,
-     "seconds": 168.67,
-     "events_per_second": 74461,
+     "seconds": 163.43,
+     "events_per_second": 76846,
      "campaign_events": [
       152296,
       81704,
@@ -39110,7 +39110,7 @@
      "median_events": 201541,
      "p90_events": 1311209,
      "max_events": 1528775,
-     "median_seconds": 2.707
+     "median_seconds": 2.623
     },
     "uniform": {
      "seeds": 10000,
@@ -39122,8 +39122,8 @@
      "stopped_on_corruption": 2436,
      "approximate_runs": 0,
      "total_events": 16740482,
-     "seconds": 138.59,
-     "events_per_second": 120795,
+     "seconds": 141.71,
+     "events_per_second": 118128,
      "campaign_events": [
       69697,
       130880,
@@ -39211,7 +39211,7 @@
      "median_events": 140409,
      "p90_events": 480163,
      "max_events": 813359,
-     "median_seconds": 1.162
+     "median_seconds": 1.189
     },
     "swarm": {
      "seeds": 10000,
@@ -39223,8 +39223,8 @@
      "stopped_on_corruption": 288,
      "approximate_runs": 0,
      "total_events": 16312401,
-     "seconds": 173.71,
-     "events_per_second": 93906,
+     "seconds": 170.2,
+     "events_per_second": 95844,
      "campaign_events": [
       305438,
       283035,
@@ -39303,7 +39303,7 @@
      "median_events": 165935,
      "p90_events": 550568,
      "max_events": 919326,
-     "median_seconds": 1.767
+     "median_seconds": 1.731
     },
     "random-arms": {
      "seeds": 10000,
@@ -39315,8 +39315,8 @@
      "stopped_on_corruption": 1825,
      "approximate_runs": 0,
      "total_events": 13831898,
-     "seconds": 176.33,
-     "events_per_second": 78445,
+     "seconds": 241.41,
+     "events_per_second": 57297,
      "campaign_events": [
       533,
       19152,
@@ -39379,7 +39379,7 @@
      "median_events": 95574,
      "p90_events": 549560,
      "max_events": 1424149,
-     "median_seconds": 1.218
+     "median_seconds": 1.668
     },
     "bandit": {
      "seeds": 10000,
@@ -39391,8 +39391,8 @@
      "stopped_on_corruption": 1876,
      "approximate_runs": 0,
      "total_events": 13838033,
-     "seconds": 158.17,
-     "events_per_second": 87487,
+     "seconds": 151.03,
+     "events_per_second": 91624,
      "campaign_events": [
       18532,
       151746,
@@ -39479,7 +39479,7 @@
      "median_events": 87293,
      "p90_events": 436813,
      "max_events": 1414408,
-     "median_seconds": 0.998
+     "median_seconds": 0.953
     }
    }
   },
@@ -39489,7 +39489,7 @@
     "caught": false,
     "failed_tests": [],
     "crashed_in": null,
-    "seconds": 1.89
+    "seconds": 1.72
    },
    "simulator": {
     "none": {
@@ -39500,8 +39500,8 @@
      "stopped_on_corruption": 0,
      "approximate_runs": 0,
      "total_events": 12559083,
-     "seconds": 167.92,
-     "events_per_second": 74790,
+     "seconds": 159.07,
+     "events_per_second": 78951,
      "campaign_events": [],
      "unfinished_events": 12559083
     },
@@ -39513,8 +39513,8 @@
      "stopped_on_corruption": 2466,
      "approximate_runs": 0,
      "total_events": 16819743,
-     "seconds": 140.39,
-     "events_per_second": 119804,
+     "seconds": 142.29,
+     "events_per_second": 118206,
      "campaign_events": [],
      "unfinished_events": 16819743
     },
@@ -39526,8 +39526,8 @@
      "stopped_on_corruption": 288,
      "approximate_runs": 0,
      "total_events": 16382590,
-     "seconds": 174.93,
-     "events_per_second": 93651,
+     "seconds": 171.53,
+     "events_per_second": 95509,
      "campaign_events": [],
      "unfinished_events": 16382590
     },
@@ -39539,8 +39539,8 @@
      "stopped_on_corruption": 1856,
      "approximate_runs": 0,
      "total_events": 13887932,
-     "seconds": 178.74,
-     "events_per_second": 77700,
+     "seconds": 243.77,
+     "events_per_second": 56970,
      "campaign_events": [],
      "unfinished_events": 13887932
     },
@@ -39552,8 +39552,8 @@
      "stopped_on_corruption": 2078,
      "approximate_runs": 0,
      "total_events": 13927135,
-     "seconds": 155.78,
-     "events_per_second": 89401,
+     "seconds": 149.56,
+     "events_per_second": 93123,
      "campaign_events": [],
      "unfinished_events": 13927135
     }
@@ -39567,7 +39567,7 @@
      "ServerTest.RepliesOnlyAfterTheGroupCommit"
     ],
     "crashed_in": null,
-    "seconds": 1.64
+    "seconds": 1.75
    },
    "simulator": {
     "none": {
@@ -39578,8 +39578,8 @@
      "stopped_on_corruption": 0,
      "approximate_runs": 0,
      "total_events": 12927450,
-     "seconds": 190.08,
-     "events_per_second": 68011,
+     "seconds": 161.28,
+     "events_per_second": 80155,
      "campaign_events": [],
      "unfinished_events": 12927450
     },
@@ -39593,8 +39593,8 @@
      "stopped_on_corruption": 2424,
      "approximate_runs": 0,
      "total_events": 16735571,
-     "seconds": 143.37,
-     "events_per_second": 116732,
+     "seconds": 137.72,
+     "events_per_second": 121520,
      "campaign_events": [
       26165,
       7861,
@@ -40039,7 +40039,7 @@
      "median_events": 26980,
      "p90_events": 86947,
      "max_events": 251969,
-     "median_seconds": 0.231
+     "median_seconds": 0.222
     },
     "swarm": {
      "seeds": 10000,
@@ -40051,8 +40051,8 @@
      "stopped_on_corruption": 275,
      "approximate_runs": 0,
      "total_events": 16352432,
-     "seconds": 179.54,
-     "events_per_second": 91080,
+     "seconds": 170.88,
+     "events_per_second": 95695,
      "campaign_events": [
       20968,
       281755,
@@ -40278,7 +40278,7 @@
      "median_events": 59015,
      "p90_events": 159276,
      "max_events": 370789,
-     "median_seconds": 0.648
+     "median_seconds": 0.617
     },
     "random-arms": {
      "seeds": 10000,
@@ -40290,8 +40290,8 @@
      "stopped_on_corruption": 1876,
      "approximate_runs": 0,
      "total_events": 13695306,
-     "seconds": 161.89,
-     "events_per_second": 84597,
+     "seconds": 237.05,
+     "events_per_second": 57775,
      "campaign_events": [
       12654,
       77835,
@@ -40576,7 +40576,7 @@
      "median_events": 34432,
      "p90_events": 114786,
      "max_events": 298322,
-     "median_seconds": 0.407
+     "median_seconds": 0.596
     },
     "bandit": {
      "seeds": 10000,
@@ -40588,8 +40588,8 @@
      "stopped_on_corruption": 1885,
      "approximate_runs": 0,
      "total_events": 13619577,
-     "seconds": 151.98,
-     "events_per_second": 89616,
+     "seconds": 150.38,
+     "events_per_second": 90567,
      "campaign_events": [
       12227,
       4090,
@@ -40917,7 +40917,7 @@
      "median_events": 25358,
      "p90_events": 97092,
      "max_events": 475631,
-     "median_seconds": 0.283
+     "median_seconds": 0.28
     }
    }
   },
@@ -40929,7 +40929,7 @@
      "CrashTest.EveryWriteAndSyncBoundary"
     ],
     "crashed_in": null,
-    "seconds": 1.05
+    "seconds": 1.12
    },
    "simulator": {
     "none": {
@@ -40940,8 +40940,8 @@
      "stopped_on_corruption": 0,
      "approximate_runs": 0,
      "total_events": 12559083,
-     "seconds": 161.49,
-     "events_per_second": 77770,
+     "seconds": 159.72,
+     "events_per_second": 78633,
      "campaign_events": [],
      "unfinished_events": 12559083
     },
@@ -40953,8 +40953,8 @@
      "stopped_on_corruption": 2466,
      "approximate_runs": 0,
      "total_events": 16819743,
-     "seconds": 163.83,
-     "events_per_second": 102668,
+     "seconds": 142.12,
+     "events_per_second": 118346,
      "campaign_events": [],
      "unfinished_events": 16819743
     },
@@ -40966,8 +40966,8 @@
      "stopped_on_corruption": 288,
      "approximate_runs": 0,
      "total_events": 16382590,
-     "seconds": 176.88,
-     "events_per_second": 92619,
+     "seconds": 172.31,
+     "events_per_second": 95074,
      "campaign_events": [],
      "unfinished_events": 16382590
     },
@@ -40979,8 +40979,8 @@
      "stopped_on_corruption": 1856,
      "approximate_runs": 0,
      "total_events": 13887932,
-     "seconds": 157.75,
-     "events_per_second": 88040,
+     "seconds": 173.57,
+     "events_per_second": 80011,
      "campaign_events": [],
      "unfinished_events": 13887932
     },
@@ -40992,8 +40992,8 @@
      "stopped_on_corruption": 2078,
      "approximate_runs": 0,
      "total_events": 13927135,
-     "seconds": 150.99,
-     "events_per_second": 92239,
+     "seconds": 150.87,
+     "events_per_second": 92314,
      "campaign_events": [],
      "unfinished_events": 13927135
     }
@@ -41112,5 +41112,5 @@
    "random-arms": null
   }
  },
- "wall_seconds": 1036.0
+ "wall_seconds": 1097.6
 }

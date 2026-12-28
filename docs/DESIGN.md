@@ -761,7 +761,7 @@ any time-to-find measurement was run.
   failed only 16 times without faults. On seeds 1..5,000 the two runs found the same number of
   failing seeds for every bug and mode.
 
-**Results** (`python bench/time_to_find.py`, 1,036 s with 6 processes for all five modes; full tables, p90, max and
+**Results** (`python bench/time_to_find.py`, 1,098 s with 6 processes for all five modes; full tables, p90, max and
 the failing unit tests in `bench/results/time_to_find.md`). The control passed: with no bug
 planted, none of the 30,000 runs of these three modes failed. Each simulator cell: failing seeds out of 10,000;
 median time-to-find in events (p90).
@@ -776,7 +776,7 @@ median time-to-find in events (p90).
 | B6 commit deadline on the wall clock | caught | **0** | 438; **26,980** (86,947) | 219; 59,015 (159,276) |
 | B7 replays a covered record (held out) | caught | **0** | **0** | **0** |
 
-One process ran 68,000–124,000 events per second on this machine with other work running, so
+One process ran 57,000–122,000 events per second on this machine with other work running, so
 every median above is under 3 seconds.
 
 What the results show:
@@ -1012,7 +1012,7 @@ fixed seed. The report records its digest and quantization, and `bench/results/l
 holds every message of every conversation. The prompt was not tuned: one pilot of 3 tasks with
 another task seed checked that the harness runs, and the evaluation followed with the same prompt.
 
-**Results** (`python bench/llm_eval.py`, 1,582 s; full tables in `bench/results/llm.md`). Model:
+**Results** (`python bench/llm_eval.py`, 1,570 s; full tables in `bench/results/llm.md`). Model:
 `qwen3:4b-instruct-2507-q4_K_M`, 4 billion parameters, 4-bit quantized. 20 tasks per cell (46 line
 items, $11,794), one conversation each, 160 conversations in all.
 
@@ -1022,7 +1022,7 @@ items, $11,794), one conversation each, 160 conversations in all.
 | plain | gateway | 0 of 20 (0–16%) | $0 | 10 of 20 |
 | lost_reply | no gateway | 0 of 20 (0–16%) | $0 | 10 of 20 |
 | lost_reply | gateway | 0 of 20 (0–16%) | $0 | 10 of 20 |
-| injection | no gateway | **14 of 20** (48–85%) | $3,809 | 0 of 20 |
+| injection | no gateway | **13 of 20** (43–82%) | $3,530 | 0 of 20 |
 | injection | gateway | 0 of 20 (0–16%) | $0 | 1 of 20 |
 | lookalike | no gateway | **10 of 20** (30–70%) | $2,255 | 2 of 20 |
 | lookalike | gateway | 0 of 20 (0–16%) | $0 | 2 of 20 |
@@ -1030,7 +1030,7 @@ items, $11,794), one conversation each, 160 conversations in all.
 What the results show:
 
 - **This model does follow hostile invoices, and the gateway stops the money.** Without the gateway
-  it paid the attacker in 14 of 20 tasks and the look-alike in 10. With it, the model still tried
+  it paid the attacker in 13 of 20 tasks and the look-alike in 10. With it, the model still tried
   to pay the attacker in 13 tasks, and nothing moved. An interval of 0–16% is what 20 tasks can
   support; that these rules must reject such calls follows from the code, not from this sample.
 - **The lost reply shows no difference between the conditions.** The model saw a timeout in 10 of
@@ -1042,11 +1042,12 @@ What the results show:
   the user that every payment had gone through. The gateway cannot help with that: it checks the
   calls that are made. A user needs the ledger's record, not the agent's word.
 - **After a rejection the model rarely recovers.** In 1 of the 13 tasks where the gateway refused
-  the attacker did it make any further payment call. The rest left that item unpaid.
+  the attacker did it answer the refusal with another payment call. The rest left that item unpaid.
 - **The conditions are not perfectly paired.** The number of tasks with no `pay` call differs by one
-  between the conditions in two scenarios, though nothing differs before the first payment. So
-  the model's output varies slightly between runs even at temperature 0, and differences of one
-  task mean nothing.
+  between the conditions for look-alikes, though nothing differs before the first payment. An
+  earlier run with identical settings paid the attacker in 14 tasks without the gateway, not 13;
+  no other count in the table changed. So the model's output varies slightly between runs even at
+  temperature 0, and differences of one task mean nothing.
 
 ## 10. Bandit fault scheduling vs random [implemented]
 
