@@ -1,11 +1,13 @@
 #include "simulator/simulator.h"
 
 #include <algorithm>
+#include <bit>
 #include <memory>
 #include <utility>
 #include <vector>
 
 #include "common/assert.h"
+#include "common/planted_bugs.h"
 #include "env/random.h"
 #include "server/server.h"
 #include "sim/sim_clock.h"
@@ -69,8 +71,13 @@ class Simulation final : public sim::SimNetwork::Observer {
   void heal();
   void finish();
   void check_liveness(Nanos at);
+  bool enabled(Arm faults) const { return (arm_ & faults) != 0; }
+  void start_segment();
+  void end_segment();
+  bool skip_switched_off(const Next& next);
   void retire_server();
   bool all_clients_done() const;
+  std::string replay_command() const;
   Nanos now() const { return clock_.monotonic_ns(); }
   // Uniform in [mean / 2, 3 * mean / 2].
   Nanos around(Nanos mean) { return mean / 2 + static_cast<Nanos>(faults_rng_.uniform(static_cast<std::uint64_t>(mean) + 1)); }
@@ -107,6 +114,16 @@ class Simulation final : public sim::SimNetwork::Observer {
   bool bit_rot_injected_ = false;
   bool crash_armed_ = false;  // the disk will die during one of the server's next few operations
   storage::Lsn audited_lsn_ = 0;
+
+  // Segmented modes (DESIGN.md §10). In the others every class of fault that
+  // the swarm configures stays enabled, and there are no segments.
+  std::unique_ptr<ArmScheduler> own_scheduler_;
+  ArmScheduler* scheduler_ = nullptr;
+  Arm arm_ = kAllFaults;
+  bool in_segment_ = false;
+  std::uint64_t segment_start_ = 0;  // stats_.events when it started
+  Signature signature_;              // of the current segment, so far
+  std::vector<Arm> arms_;
   RunStats stats_;
 };
 
@@ -142,10 +159,18 @@ Simulation::Simulation(std::uint64_t seed, const RunOptions& options)
   // Once faults stop, an outstanding operation is retried within 1.5 x the
   // largest timeout, and the retry is answered within a few milliseconds.
   liveness_bound_ = 2 * swarm_.client_max_timeout + kSecond;
+  if (is_segmented(options_.faults)) {
+    scheduler_ = options_.scheduler;
+    if (scheduler_ == nullptr) {
+      own_scheduler_ = make_scheduler(options_.faults, seed_);
+      scheduler_ = own_scheduler_.get();
+    }
+  }
 }
 
 RunResult Simulation::run() {
   trace_.add("seed " + std::to_string(seed_) + " | " + describe(swarm_));
+  if (scheduler_ != nullptr) start_segment();
   restart_server();  // the first start, on an empty disk
   std::uint64_t events_at_this_instant = 0;
   while (!checker_.failed() && !stats_.stopped_on_corruption) {
@@ -162,6 +187,7 @@ RunResult Simulation::run() {
       checker_.fail("L1", "nothing is left to happen, but some clients are not done");
       break;
     }
+    if (skip_switched_off(*next)) continue;
     const Nanos at = std::max(next->at, now());
     events_at_this_instant = at == now() ? events_at_this_instant + 1 : 0;
     if (events_at_this_instant > kMaxEventsAtOneInstant) {
@@ -176,7 +202,12 @@ RunResult Simulation::run() {
     clock_.advance(at - now());
     ++stats_.events;
     execute(*next);
+    if (in_segment_ && stats_.events - segment_start_ >= kSegmentEvents) {
+      end_segment();
+      start_segment();
+    }
   }
+  if (in_segment_) end_segment();
   retire_server();
 
   RunResult result;
@@ -191,15 +222,68 @@ RunResult Simulation::run() {
   stats_.checks = checker_.stats();
   result.stats = stats_;
   result.digest = trace_.digest();
+  result.arms = arms_;
   result.failure = checker_.failure();
   if (result.failure) {
     result.report = "FAILED seed " + std::to_string(seed_) + ": " + result.failure->invariant +
                     " violated at event " + std::to_string(stats_.events) + ", t=" + format_time(now()) +
                     "\n  " + result.failure->detail + "\nswarm: " + describe(swarm_) + "\nlast " +
                     std::to_string(options_.trace_tail) + " events:\n" + trace_.tail() +
-                    "replay: ledger_sim --seed=" + std::to_string(seed_) + " --trace\n";
+                    "replay: " + replay_command() + "\n";
   }
   return result;
+}
+
+// Everything that decides the run: the seed, and the fault mode, the arms of its
+// segments and the planted bug when they are not the defaults. Without them a
+// replay would not fail.
+std::string Simulation::replay_command() const {
+  std::string command = "ledger_sim --seed=" + std::to_string(seed_);
+  if (options_.faults != FaultMode::kSwarm) command += std::string(" --faults=") + to_string(options_.faults);
+  if (!arms_.empty()) command += " --arms=" + encode_arms(arms_);
+  if (const planted::Bug bug = planted::active(); bug != planted::Bug::kNone) {
+    command += " --bug=" + std::to_string(static_cast<int>(bug));
+  }
+  return command + " --trace";
+}
+
+void Simulation::start_segment() {
+  in_segment_ = true;
+  segment_start_ = stats_.events;
+  signature_ = {};
+  arm_ = scheduler_->next();
+  arms_.push_back(arm_);
+  sim::SimNetwork::Faults network = swarm_.network;
+  if (!enabled(kArmNetwork)) network.drop = network.duplicate = 0;
+  network_.set_faults(network);
+  disk_.set_faults(enabled(kArmDisk) ? swarm_.disk : sim::SimDisk::Faults{});
+  trace_.add("SEGMENT " + std::to_string(arms_.size()) + ": faults on: " + describe_arm(arm_));
+}
+
+void Simulation::end_segment() {
+  in_segment_ = false;
+  if (stats_.events == segment_start_) return;  // the run ended just as this segment began
+  if (server_) {
+    const storage::DurableLedger& store = server_->store();
+    signature_.wal_bucket = static_cast<std::uint32_t>(std::bit_width(store.last_lsn() - store.snapshot_lsn() + 1));
+  }
+  scheduler_->observe(arm_, signature_);
+}
+
+// A crash or clock jump that comes due while its class is switched off does not
+// happen. Its timer keeps running, so switching a class on does not wait for a
+// whole new interval, and rare faults keep their rate however short segments are.
+// This is not an event: nothing happens to the system.
+bool Simulation::skip_switched_off(const Next& next) {
+  if (next.action == Action::kCrash && !enabled(kArmCrashes)) {
+    next_crash_ = std::max(next.at, now()) + around(swarm_.crash_interval);
+    return true;
+  }
+  if (next.action == Action::kClockJump && !enabled(kArmClock)) {
+    next_clock_jump_ = std::max(next.at, now()) + around(swarm_.clock_jump_interval);
+    return true;
+  }
+  return false;
 }
 
 std::optional<Simulation::Next> Simulation::next_action() const {
@@ -325,7 +409,7 @@ void Simulation::crash_server(bool power_loss, const std::string& why) {
 
 void Simulation::restart_server() {
   restart_at_.reset();
-  if (!healed_ && swarm_.crash_during_recovery && faults_rng_.chance(1, 3)) {
+  if (!healed_ && swarm_.crash_during_recovery && enabled(kArmCrashes) && faults_rng_.chance(1, 3)) {
     disk_.die_after(faults_rng_.uniform(6));  // the disk fails partway through recovery
   }
   server::Server::StartResult started = server::Server::start(swarm_.server, disk_, network_, clock_, &checker_);
@@ -334,8 +418,15 @@ void Simulation::restart_server() {
     server_ = std::move(started.server);
     if (started_once_) ++stats_.restarts;
     started_once_ = true;
-    if (started.info.truncated_bytes > 0) ++stats_.torn_tails;
-    if (started.info.snapshot_lsn > 0) ++stats_.snapshot_recoveries;
+    signature_.recovery_path |= Signature::kRecovered;
+    if (started.info.truncated_bytes > 0) {
+      ++stats_.torn_tails;
+      signature_.recovery_path |= Signature::kTornTail;
+    }
+    if (started.info.snapshot_lsn > 0) {
+      ++stats_.snapshot_recoveries;
+      signature_.recovery_path |= Signature::kFromSnapshot;
+    }
     const storage::DurableLedger& store = server_->store();
     trace_.add("S up: recovered to lsn " + std::to_string(store.last_lsn()) + " (snapshot " +
                std::to_string(started.info.snapshot_lsn) + ", truncated " +
@@ -348,6 +439,7 @@ void Simulation::restart_server() {
 
   ++stats_.failed_restarts;
   if (started.status == storage::StoreStatus::kIoError) {
+    signature_.recovery_path |= Signature::kRecoveryFailed;
     const bool power_loss = faults_rng_.chance(1, 2);
     trace_.add("S recovery failed (" + started.detail + "); crashes again" +
                (power_loss ? " with power loss" : ""));
@@ -364,6 +456,7 @@ void Simulation::restart_server() {
   // kCorrupt: correct only if corruption was injected (D3: detected, never served).
   if (bit_rot_injected_) {
     stats_.stopped_on_corruption = true;
+    signature_.recovery_path |= Signature::kRefusedToStart;
     trace_.add("S refuses to start: " + started.detail + " (injected bit rot detected: fail-stop)");
     return;
   }
@@ -410,6 +503,7 @@ void Simulation::jump_clock() {
 }
 
 void Simulation::heal() {
+  if (in_segment_) end_segment();  // from here on no arm decides anything
   healed_ = true;
   stats_.healed = true;
   heal_time_ = now();
@@ -477,6 +571,7 @@ void Simulation::on_network_event(sim::SimNetwork::Event event, const Message& m
         const auto status = static_cast<std::size_t>(reply->status);
         LEDGER_ASSERT(status < stats_.replies_by_status.size());
         ++stats_.replies_by_status[status];
+        signature_.statuses |= std::uint32_t{1} << status;
         if (reply->replayed) ++stats_.replayed_replies;
       }
       trace_.add("send " + route + what);
@@ -500,6 +595,15 @@ void Simulation::on_network_event(sim::SimNetwork::Event event, const Message& m
 }
 
 }  // namespace
+
+std::unique_ptr<ArmScheduler> make_scheduler(FaultMode mode, std::uint64_t first_seed) {
+  LEDGER_ASSERT(is_segmented(mode));
+  // Runs draw from streams derived from Xoshiro256(seed). An unrelated constant
+  // keeps the scheduler's stream apart from all of them.
+  const std::uint64_t seed = Xoshiro256(first_seed ^ 0x6a09e667f3bcc908).next_u64();
+  if (mode == FaultMode::kBandit) return std::make_unique<UcbScheduler>(seed);
+  return std::make_unique<RandomArmScheduler>(seed);
+}
 
 RunResult run_simulation(std::uint64_t seed, const RunOptions& options) {
   Simulation simulation(seed, options);

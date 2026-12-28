@@ -49,6 +49,7 @@ add_library(ledger_sim_env STATIC
 target_link_libraries(ledger_sim_env PUBLIC ledger_env PRIVATE ledger_warnings)
 
 add_library(ledger_simulator STATIC
+  simulator/arm_scheduler.cc
   simulator/checker.cc
   simulator/client.cc
   simulator/simulator.cc

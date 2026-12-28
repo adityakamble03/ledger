@@ -50,7 +50,15 @@ enum class FaultMode : std::uint8_t {
   kUniform,  // every fault on in every seed, at rates drawn from the swarm's nonzero choices
   kNone,     // no faults: no crashes, disk errors, clock jumps or bit rot; a perfect,
              // fast network (the final power loss that checks D1 still happens)
+  // Uniform's faults, but switched on and off in segments within a run (DESIGN.md §10):
+  kRandomArms,  // which classes are on is drawn at random for each segment
+  kBandit,      // a UCB1 bandit chooses, rewarded for new behaviour
 };
+
+// True for the modes that switch faults in segments.
+constexpr bool is_segmented(FaultMode mode) {
+  return mode == FaultMode::kRandomArms || mode == FaultMode::kBandit;
+}
 
 Swarm choose_swarm(Random& rng, FaultMode mode = FaultMode::kSwarm);
 const char* to_string(FaultMode mode);

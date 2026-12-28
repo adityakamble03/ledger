@@ -23,6 +23,7 @@ add_executable(ledger_tests
   sim/sim_clock_test.cc
   sim/sim_disk_test.cc
   sim/sim_network_test.cc
+  simulator/arm_scheduler_test.cc
   simulator/checker_test.cc
   simulator/simulator_test.cc
   simulator/swarm_test.cc

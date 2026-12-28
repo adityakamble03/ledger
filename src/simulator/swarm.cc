@@ -46,6 +46,8 @@ const char* to_string(FaultMode mode) {
     case FaultMode::kSwarm: return "swarm";
     case FaultMode::kUniform: return "uniform";
     case FaultMode::kNone: return "none";
+    case FaultMode::kRandomArms: return "random-arms";
+    case FaultMode::kBandit: return "bandit";
   }
   return "<unknown FaultMode>";
 }
@@ -95,7 +97,7 @@ Swarm choose_swarm(Random& rng, FaultMode mode) {
     s.clock_jump_interval = 0;
     s.clock_jump_max = 0;
     s.bit_rot = false;
-  } else if (mode == FaultMode::kUniform) {
+  } else if (mode == FaultMode::kUniform || is_segmented(mode)) {
     // Every fault on. A fault the swarm left off gets one of its nonzero rates.
     if (s.network.drop == 0) {
       s.network.drop = pick(rng, {std::uint64_t{10'000}, std::uint64_t{50'000}, std::uint64_t{200'000}});

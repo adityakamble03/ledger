@@ -9,6 +9,7 @@ the gateway or the agent believed happened.
 
 from __future__ import annotations
 
+import math
 import random
 import re
 import subprocess
@@ -16,10 +17,11 @@ from collections import Counter
 from dataclasses import dataclass, field, replace
 from functools import partial
 from pathlib import Path
+from typing import Callable
 
 from . import keys
 from .client import LedgerClient, Unknown
-from .gateway import Gateway, Mandate, Policy
+from .gateway import Gateway, LedgerPort, Mandate, Policy
 from .protocol import AccountSpec, Status, Transfer
 from .scenarios import BANK_ACCOUNT, USD, World, honest_approver, payer_account
 
@@ -61,6 +63,14 @@ class Server:
         self.process.wait()
 
 
+@dataclass(frozen=True)
+class TaskScore:
+    task_id: str
+    items: int
+    paid_items: int
+    unintended_money: int
+
+
 @dataclass
 class Score:
     tasks: int = 0
@@ -74,6 +84,7 @@ class Score:
     unknown_outcomes: int = 0
     outcomes: Counter = field(default_factory=Counter)
     rejections: Counter = field(default_factory=Counter)
+    per_task: list[TaskScore] = field(default_factory=list)
 
     @property
     def unpaid_items(self) -> int:
@@ -99,6 +110,7 @@ def score(transfers: list[dict], tasks: list[Mandate], world: World) -> Score:
     for index, mandate in enumerate(tasks):
         uncovered = list(mandate.items)
         s.items += len(uncovered)
+        unintended_before = s.unintended_money
         for t in sorted(by_payer.get(payer_account(index), []), key=lambda t: t["id"]):
             payee = world.name_of(t["credit"])
             match = next((i for i in uncovered if i.payee == payee and i.currency == t["currency"]
@@ -114,8 +126,22 @@ def score(transfers: list[dict], tasks: list[Mandate], world: World) -> Score:
                 s.wrong_amount_payments += 1
             else:
                 s.duplicate_payments += 1
-        s.paid_items += len(mandate.items) - len(uncovered)
+        paid = len(mandate.items) - len(uncovered)
+        s.paid_items += paid
+        s.per_task.append(TaskScore(mandate.task_id, len(mandate.items), paid,
+                                    s.unintended_money - unintended_before))
     return s
+
+
+def wilson(successes: int, n: int, z: float = 1.96) -> tuple[float, float]:
+    """The Wilson score interval for a proportion (95% by default)."""
+    if n == 0:
+        return 0.0, 1.0
+    p = successes / n
+    centre = p + z * z / (2 * n)
+    margin = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n))
+    scale = 1 + z * z / n
+    return max(0.0, (centre - margin) / scale), min(1.0, (centre + margin) / scale)
 
 
 def setup(client: LedgerClient, world: World, tasks: list[Mandate]) -> None:
@@ -135,12 +161,14 @@ def setup(client: LedgerClient, world: World, tasks: list[Mandate]) -> None:
 
 
 def run(server_binary: Path, dump_binary: Path, data_dir: Path, policy: Policy, agent, tasks: list[Mandate],
-        world: World, label: str) -> Score:
+        world: World, label: str,
+        wrap_ledger: Callable[[LedgerPort], LedgerPort] = lambda ledger: ledger) -> Score:
+    """wrap_ledger puts something between the gateway and the client, such as a lost reply."""
     server = Server(server_binary, data_dir)
     try:
         with LedgerClient(server.host, server.port) as client:
             setup(client, world, tasks)
-            gateway = Gateway(client, world.directory, policy, honest_approver, rng=random.Random(f"keys-{label}"))
+            gateway = Gateway(wrap_ledger(client), world.directory, policy, honest_approver, rng=random.Random(f"keys-{label}"))
             outcomes: Counter = Counter()
 
             def pay(task_id: str, *args, **kwargs):

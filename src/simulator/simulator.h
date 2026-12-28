@@ -4,9 +4,12 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <memory>
 #include <string>
+#include <vector>
 
 #include "env/clock.h"
+#include "simulator/arm_scheduler.h"
 #include "simulator/checker.h"
 #include "simulator/swarm.h"
 
@@ -16,6 +19,10 @@ struct RunOptions {
   bool echo_trace = false;     // print every event as it happens
   std::size_t trace_tail = 80;  // events shown in a failure report
   FaultMode faults = FaultMode::kSwarm;
+  // Segmented modes only: who picks each segment's faults. Not owned. It keeps
+  // what it learned when several runs share it. If null, the run gets a new
+  // one from make_scheduler(faults, seed).
+  ArmScheduler* scheduler = nullptr;
 };
 
 // Counters for one run: what actually happened, so tests can assert that the
@@ -53,12 +60,17 @@ struct RunResult {
   std::uint64_t seed = 0;
   Swarm swarm{};
   std::optional<Failure> failure;
+  std::vector<Arm> arms;     // segmented modes: the arm of each segment
   std::string report;       // on failure: what, when, the swarm, the last events, how to replay
   std::uint64_t digest = 0;  // of the whole event trace: equal seeds give equal digests
   RunStats stats{};
 
   bool passed() const { return !failure.has_value(); }
 };
+
+// The scheduler of a campaign that starts at `first_seed`, with a random stream
+// of its own. Requires is_segmented(mode).
+std::unique_ptr<ArmScheduler> make_scheduler(FaultMode mode, std::uint64_t first_seed);
 
 // Runs one deterministic simulation: K clients and one ledger server over a
 // SimNetwork, a SimDisk and a SimClock, all driven by `seed`. DESIGN.md §8.
@@ -67,6 +79,10 @@ struct RunResult {
 // fault_duration, then stop. Every client must then finish (L1). The run ends
 // when every client is done: the server then loses power once more and every
 // acknowledged effect must survive (D1).
+//
+// In a segmented mode the run also depends on the scheduler it is given, and so
+// on the earlier runs that scheduler saw. RunResult::arms records its choices;
+// the same seed with FixedArms(arms) is the same run.
 RunResult run_simulation(std::uint64_t seed, const RunOptions& options = {});
 
 }  // namespace ledger::simulator

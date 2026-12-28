@@ -2,6 +2,8 @@
 
 #include <gtest/gtest.h>
 
+#include <string>
+
 #include "env/random.h"
 
 namespace ledger::simulator {
@@ -60,6 +62,16 @@ TEST(FaultModeTest, UniformTurnsEveryFaultOn) {
     EXPECT_GT(s.clock_jump_interval, 0);
     EXPECT_TRUE(s.bit_rot);
     expect_same_workload(s, swarm_for(seed, FaultMode::kSwarm));
+  }
+}
+
+// The segmented modes switch the uniform mode's faults on and off, so what they
+// may switch on must be exactly those faults.
+TEST(FaultModeTest, TheSegmentedModesHaveTheUniformFaults) {
+  for (std::uint64_t seed = 1; seed <= 50; ++seed) {
+    const std::string uniform = describe(swarm_for(seed, FaultMode::kUniform));
+    EXPECT_EQ(describe(swarm_for(seed, FaultMode::kBandit)), uniform);
+    EXPECT_EQ(describe(swarm_for(seed, FaultMode::kRandomArms)), uniform);
   }
 }
 

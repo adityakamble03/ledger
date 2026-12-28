@@ -3,18 +3,21 @@
 
 For each planted bug, four detectors are asked whether, and how fast, they
 find it: the unit tests, and the simulator with no faults, with every fault
-on (uniform), and with per-seed fault selection (swarm, the default).
+on (uniform), with per-seed fault selection (swarm, the default), and with
+faults switched during the run, at random (random-arms) or by a bandit
+(bandit, section 10).
 
 Time-to-find is measured in simulator events, which are deterministic and do
 not depend on the machine. A campaign runs seeds in order, adding each run's
 events (a failing run counts up to its violation), until a run fails; the
 next campaign starts at the next seed. Runs are independent, so campaigns are
-independent samples of time-to-find. Seconds are approximate: events divided
+independent samples of time-to-find. The bandit learns across the runs of one
+campaign and forgets everything at the next. Seconds are approximate: events divided
 by the events per second measured in the same sweep.
 
 Usage:
   python bench/time_to_find.py [--preset=release] [--seeds=10000] [--bugs=1-7]
-                               [--modes=none,uniform,swarm] [--jobs=N] [--out=bench/results]
+                               [--modes=none,uniform,swarm,random-arms,bandit] [--jobs=N] [--out=bench/results]
 
 Writes <out>/time_to_find.md (tables), <out>/time_to_find.json (every number)
 and <out>/raw/*.csv (one line per run; not committed: rerun to regenerate).
@@ -30,6 +33,7 @@ import math
 import os
 import pathlib
 import platform
+import random
 import re
 import subprocess
 import sys
@@ -38,8 +42,12 @@ from collections import Counter
 from dataclasses import dataclass
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-MODES = ("none", "uniform", "swarm")
-MODE_LABEL = {"none": "no faults", "uniform": "uniform faults", "swarm": "swarm faults"}
+MODES = ("none", "uniform", "swarm", "random-arms", "bandit")
+MODE_LABEL = {"none": "no faults", "uniform": "uniform faults", "swarm": "swarm faults",
+              "random-arms": "random arms", "bandit": "bandit"}
+# A run depends on the campaign's earlier runs, so a sweep cannot be cut into chunks.
+SEQUENTIAL_MODES = ("random-arms", "bandit")
+BOOTSTRAP_RESAMPLES = 1_000
 CHUNK = 100  # seeds per ledger_sim process
 UNIT_TEST_FILTER = "-SimulatorTest.*:PlantedBugsTest.*"
 
@@ -107,15 +115,22 @@ def run_chunk(sim: pathlib.Path, bug: int, mode: str, first: int, last: int) -> 
             break
         # The process died (LEDGER_ASSERT aborts): the seed after the last line did it.
         crashed = done + 1
+        if mode in SEQUENTIAL_MODES:
+            raise RuntimeError(f"B{bug}, {mode}: seed {crashed} aborted; its trace needs the arms of its campaign, "
+                               "so its events cannot be estimated")
         runs.append(Run(seed=crashed, result="fail", invariant="assert",
                         events=trace_events(sim, bug, mode, crashed), approx=True))
         next_seed = crashed + 1
     return runs, seconds
 
 
-def sweep(sim: pathlib.Path, bug: int, mode: str, seeds: int, pool) -> dict:
-    futures = [pool.submit(run_chunk, sim, bug, mode, first, min(first + CHUNK - 1, seeds))
-               for first in range(1, seeds + 1, CHUNK)]
+def submit(sim: pathlib.Path, bug: int, mode: str, seeds: int, pool) -> list:
+    chunk = seeds if mode in SEQUENTIAL_MODES else CHUNK
+    return [pool.submit(run_chunk, sim, bug, mode, first, min(first + chunk - 1, seeds))
+            for first in range(1, seeds + 1, chunk)]
+
+
+def collect(futures: list, seeds: int) -> dict:
     runs: list[Run] = []
     seconds = 0.0
     for f in futures:
@@ -160,6 +175,16 @@ def summarize(runs: list[Run], seconds: float) -> dict:
         out["max_events"] = ordered[-1]
         out["median_seconds"] = round(out["median_events"] / rate, 3) if rate else None
     return out
+
+
+def median_ratio(a: list[int], b: list[int]) -> dict:
+    """Median of a over median of b, with a 95% percentile-bootstrap interval."""
+    def median(values: list[int]) -> int:
+        return nearest_rank(sorted(values), 50)
+    rng = random.Random(1)
+    ratios = sorted(median(rng.choices(a, k=len(a))) / median(rng.choices(b, k=len(b)))
+                    for _ in range(BOOTSTRAP_RESAMPLES))
+    return {"ratio": median(a) / median(b), "low": nearest_rank(ratios, 2.5), "high": nearest_rank(ratios, 97.5)}
 
 
 def unit_tests(tests: pathlib.Path, bug: int) -> dict:
@@ -272,6 +297,18 @@ def write_markdown(path: pathlib.Path, report: dict) -> None:
             invariants = ", ".join(f"{k} ×{v}" for k, v in s["invariants"].items())
             lines.append(f"| B{bug} | {MODE_LABEL[mode]} | {s['found']} | {fmt(s['median_events'])} | {fmt(s['p90_events'])} | "
                          f"{fmt(s['max_events'])} | {s['median_seconds']} | {invariants} |")
+    if report["bandit_ratios"]:
+        others = list(next(iter(report["bandit_ratios"].values())))
+        lines += ["", "## The bandit against each baseline", "",
+                  "Median time-to-find of the bandit divided by the baseline's: below 1, the bandit is faster. In "
+                  f"brackets, a 95% percentile-bootstrap interval ({BOOTSTRAP_RESAMPLES:,} resamples of the campaigns), "
+                  "not corrected for the number of comparisons. Random arms is the control: the same segments, "
+                  "with nothing learned.", "",
+                  "| Bug | " + " | ".join(f"vs {MODE_LABEL[m]}" for m in others) + " |",
+                  "|---|" + "---|" * len(others)]
+        for bug, ratios in report["bandit_ratios"].items():
+            cells = [f"{r['ratio']:.2f} ({r['low']:.2f}–{r['high']:.2f})" if r else "–" for r in ratios.values()]
+            lines.append(f"| B{bug} | " + " | ".join(cells) + " |")
     lines += ["", "## Unit tests that fail with each bug", "", "| Bug | Tests |", "|---|---|"]
     for bug in report["bugs"]:
         u = report["results"][str(bug)]["unit_tests"]
@@ -328,26 +365,38 @@ def main() -> int:
               "environment": environment(build_dir, args.jobs), "bugs": bugs, "control": {}, "results": {}}
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs) as pool:
+        # Queued first, since each is one long process; all sweeps share the pool.
+        order = sorted(modes, key=lambda m: m not in SEQUENTIAL_MODES)
+        futures = {(bug, mode): submit(sim, bug, mode, args.seeds, pool) for mode in order for bug in [0] + bugs}
         control_ok = True
         for mode in modes:
-            swept = sweep(sim, 0, mode, args.seeds, pool)
+            swept = collect(futures[0, mode], args.seeds)
             write_raw(out / "raw", f"control-{mode}", swept["runs"])
             report["control"][mode] = summarize(swept["runs"], swept["seconds"])
             c = report["control"][mode]
-            print(f"control, {mode:7} faults: {c['found']} failing of {c['seeds']} seeds", flush=True)
+            print(f"control, {MODE_LABEL[mode]}: {c['found']} failing of {c['seeds']} seeds", flush=True)
             control_ok = control_ok and c["found"] == 0
         for bug in bugs:
             unit = unit_tests(tests, bug)
             result = {"name": BUG_NAMES[bug], "unit_tests": unit, "simulator": {}}
             print(f"B{bug}: unit tests {'caught it' if unit['caught'] else 'missed it'}", flush=True)
             for mode in modes:
-                swept = sweep(sim, bug, mode, args.seeds, pool)
+                swept = collect(futures[bug, mode], args.seeds)
                 write_raw(out / "raw", f"B{bug}-{mode}", swept["runs"])
                 s = summarize(swept["runs"], swept["seconds"])
                 result["simulator"][mode] = s
                 median = f", median {s['median_events']:,} events" if s["found"] else ""
-                print(f"B{bug}: {mode:7} faults found it in {s['found']} of {s['seeds']} seeds{median}", flush=True)
+                print(f"B{bug}: {MODE_LABEL[mode]} found it in {s['found']} of {s['seeds']} seeds{median}", flush=True)
             report["results"][str(bug)] = result
+
+    report["bandit_ratios"] = {}
+    if "bandit" in modes:
+        for bug in bugs:
+            sims = report["results"][str(bug)]["simulator"]
+            mine = sims["bandit"]["campaign_events"]
+            report["bandit_ratios"][str(bug)] = {
+                m: median_ratio(mine, sims[m]["campaign_events"]) if mine and sims[m]["found"] else None
+                for m in modes if m != "bandit"}
 
     report["wall_seconds"] = round(time.perf_counter() - started, 1)
     out.mkdir(parents=True, exist_ok=True)

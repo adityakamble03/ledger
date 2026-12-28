@@ -43,22 +43,24 @@ constexpr bool is_active(Bug) { return false; }
 inline void activate(Bug) {}
 #endif
 
+// The bug that is on, or kNone.
+inline Bug active() {
+#ifdef LEDGER_PLANTED_BUGS
+  return active_bug();
+#else
+  return Bug::kNone;
+#endif
+}
+
 // Turns a bug on for the lifetime of the object (tests).
 class ScopedBug {
  public:
-  explicit ScopedBug(Bug bug) : previous_(current()) { activate(bug); }
+  explicit ScopedBug(Bug bug) : previous_(active()) { activate(bug); }
   ~ScopedBug() { activate(previous_); }
   ScopedBug(const ScopedBug&) = delete;
   ScopedBug& operator=(const ScopedBug&) = delete;
 
  private:
-  static Bug current() {
-#ifdef LEDGER_PLANTED_BUGS
-    return active_bug();
-#else
-    return Bug::kNone;
-#endif
-  }
   Bug previous_;
 };
 
